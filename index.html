@@ -204,29 +204,13 @@
           <p id="headerChildMeta" class="text-[11px] text-ink-500 leading-tight truncate">2019년생 · 이번 달 목표 25권</p>
         </div>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="openSearchBtn" type="button" title="책 검색 · ISBN 스캔" class="w-9 h-9 rounded-xl bg-forest-50 text-forest-600 border border-forest-200/70 flex items-center justify-center active:scale-95 transition">
-          <i data-lucide="search" class="w-4 h-4"></i>
-        </button>
-      </div>
+
     </header>
 
     <!-- Main Scroll Area -->
     <main id="mainContent" class="flex-1 px-4 pt-4 pb-24 overflow-x-hidden">
       <!-- TAB 1: HOME -->
       <section id="tab-home" class="tab-view space-y-4">
-        <!-- Quick Book Title / ISBN Search Bar -->
-        <div class="bg-paper rounded-2xl p-2 shadow-card border border-ink-100 flex items-center gap-1.5">
-          <i data-lucide="search" class="w-4 h-4 text-ink-400 ml-2 shrink-0"></i>
-          <input id="homeQuickSearchInput" type="text" placeholder="책 제목 또는 ISBN 입력..." class="flex-1 min-w-0 bg-transparent text-xs font-medium text-ink-900 placeholder:text-ink-400 focus:outline-none py-1.5" />
-          <button id="homeVoiceSearchBtn" type="button" title="음성으로 검색" aria-label="음성으로 검색" class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 active:scale-95 transition">
-            <i data-lucide="mic" class="w-4 h-4"></i>
-          </button>
-          <button id="homeBarcodeScanBtn" type="button" title="바코드 스캔" aria-label="바코드 스캔" class="w-8 h-8 rounded-xl bg-forest-50 text-forest-600 flex items-center justify-center shrink-0 active:scale-95 transition">
-            <i data-lucide="scan-barcode" class="w-4 h-4"></i>
-          </button>
-        </div>
-
         <!-- Hero Reading Tree Card (clickable -> Bookshelf this month) -->
         <div id="heroCardBtn" role="button" tabindex="0" title="이번 달 읽은 책 보기" class="cursor-pointer rounded-3xl bg-gradient-to-br from-forest-500 via-forest-500 to-forest-700 text-white p-5 shadow-soft relative overflow-hidden active:scale-[0.99] transition">
           <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10"></div>
@@ -257,7 +241,6 @@
         <div class="space-y-2">
           <div class="flex items-center justify-between px-0.5">
             <span id="homeKpiMonthLabel" class="text-xs font-extrabold text-ink-800">2027년 1월</span>
-            <span class="text-[10px] font-medium text-ink-400">전월 대비 증감 · 탭하여 통계 보기</span>
           </div>
           <div class="grid grid-cols-3 gap-2.5">
             <button type="button" id="kpiStreakCard" class="text-left bg-paper rounded-2xl p-3.5 shadow-card border border-ink-100 active:scale-[0.98] transition">
@@ -274,7 +257,8 @@
               </div>
               <p class="text-[11px] text-ink-500">완독권수</p>
               <p id="kpiTotalCompleted" class="text-lg font-extrabold text-ink-900 mt-0.5">0권</p>
-              <p id="kpiBooksDelta" class="text-[10px] font-semibold text-ink-400 mt-0.5 truncate">전월 대비 -</p>
+              <p class="text-[9px] font-medium text-ink-400 mt-1 leading-none">전월 대비</p>
+              <p id="kpiBooksDelta" class="text-[10px] font-bold text-ink-400 mt-0.5 truncate">-</p>
             </button>
             <button type="button" id="kpiPagesCard" class="text-left bg-paper rounded-2xl p-3.5 shadow-card border border-ink-100 active:scale-[0.98] transition">
               <div class="w-7 h-7 rounded-xl bg-amberwarm-50 text-amberwarm-600 flex items-center justify-center mb-2">
@@ -282,7 +266,8 @@
               </div>
               <p id="kpiTotalMinutesLabel" class="text-[11px] text-ink-500">쪽수</p>
               <p id="kpiTotalMinutes" class="text-lg font-extrabold text-ink-900 mt-0.5">0쪽</p>
-              <p id="kpiPagesDelta" class="text-[10px] font-semibold text-ink-400 mt-0.5 truncate">전월 대비 -</p>
+              <p class="text-[9px] font-medium text-ink-400 mt-1 leading-none">전월 대비</p>
+              <p id="kpiPagesDelta" class="text-[10px] font-bold text-ink-400 mt-0.5 truncate">-</p>
             </button>
           </div>
         </div>
@@ -516,7 +501,7 @@
         </div>
 
         <!-- Monthly Calendar Card -->
-        <div class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100">
+        <div id="statsCalendarCard" class="scroll-mt-20 bg-paper rounded-3xl p-4 shadow-card border border-ink-100">
           <div class="flex items-center justify-between mb-3">
             <button id="calPrevBtn" type="button" class="w-8 h-8 rounded-xl bg-ink-100 text-ink-700 flex items-center justify-center active:scale-95">
               <i data-lucide="chevron-left" class="w-4 h-4"></i>
@@ -651,8 +636,8 @@
 
     <!-- Floating Action Button -->
     <div class="sticky bottom-20 z-30 pointer-events-none flex justify-end pr-4 -mt-16 mb-2">
-      <button id="fabAddBook" type="button" aria-label="새 책 등록" class="pointer-events-auto h-12 px-4 rounded-full bg-forest-500 hover:bg-forest-600 text-white shadow-fab flex items-center gap-1.5 font-bold text-xs active:scale-95 transition">
-        <i data-lucide="plus" class="w-5 h-5"></i>
+      <button id="fabAddBook" type="button" aria-label="새 책 등록" class="pointer-events-auto h-14 px-5 rounded-full bg-forest-500 hover:bg-forest-600 text-white shadow-fab flex items-center gap-2 font-extrabold text-sm tracking-tight active:scale-95 transition">
+        <i data-lucide="plus" class="w-6 h-6"></i>
         <span>새 책 등록</span>
       </button>
     </div>
@@ -1055,7 +1040,38 @@
       let bookCustomStart = '';
       let bookCustomEnd = '';
       let _scanAudioCtx = null;
+      let _beepWavUrl = null;
+      let _beepAudioEl = null;
+      function _buildBeepWavUrl() {
+        if (_beepWavUrl) return _beepWavUrl;
+        const sr = 22050, dur = 0.11, freq = 2040;
+        const n = Math.floor(sr * dur);
+        const buf = new ArrayBuffer(44 + n * 2);
+        const v = new DataView(buf);
+        const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+        w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE');
+        w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+        w(36, 'data'); v.setUint32(40, n * 2, true);
+        for (let i = 0; i < n; i++) {
+          const env = i < 120 ? i / 120 : (i > n - 300 ? (n - i) / 300 : 1);
+          const s = Math.sin(2 * Math.PI * freq * (i / sr)) * 0.72 * env;
+          v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32767, true);
+        }
+        const blob = new Blob([buf], { type: 'audio/wav' });
+        _beepWavUrl = URL.createObjectURL(blob);
+        return _beepWavUrl;
+      }
       function unlockScanAudio() {
+        try {
+          if (!_beepAudioEl) {
+            _beepAudioEl = new Audio(_buildBeepWavUrl());
+            _beepAudioEl.preload = 'auto';
+            _beepAudioEl.volume = 1.0;
+          }
+          const p = _beepAudioEl.play();
+          if (p && p.then) { p.then(() => { _beepAudioEl.pause(); _beepAudioEl.currentTime = 0; }).catch(() => {}); }
+        } catch (e) {}
         try {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
@@ -1065,22 +1081,27 @@
       }
       function playScanBeep() {
         try {
-          unlockScanAudio();
-          if (_scanAudioCtx) {
+          if (_beepAudioEl) {
+            _beepAudioEl.currentTime = 0;
+            _beepAudioEl.play().catch(() => {});
+          }
+        } catch (e) {}
+        try {
+          if (_scanAudioCtx && _scanAudioCtx.state === 'running') {
             const osc = _scanAudioCtx.createOscillator();
             const gain = _scanAudioCtx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(1950, _scanAudioCtx.currentTime);
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(2040, _scanAudioCtx.currentTime);
             gain.gain.setValueAtTime(0.001, _scanAudioCtx.currentTime);
-            gain.gain.linearRampToValueAtTime(0.35, _scanAudioCtx.currentTime + 0.01);
+            gain.gain.linearRampToValueAtTime(0.28, _scanAudioCtx.currentTime + 0.008);
             gain.gain.exponentialRampToValueAtTime(0.001, _scanAudioCtx.currentTime + 0.11);
             osc.connect(gain);
             gain.connect(_scanAudioCtx.destination);
             osc.start();
             osc.stop(_scanAudioCtx.currentTime + 0.12);
           }
-          if (navigator.vibrate) navigator.vibrate(60);
         } catch (e) {}
+        try { if (navigator.vibrate) navigator.vibrate(70); } catch (e) {}
       }
       let bookSearchQuery = '';
       let booksDisplayLimit = 60;
@@ -2515,8 +2536,10 @@
           const stars = b.rating > 0 ? '★'.repeat(b.rating) + '☆'.repeat(5 - b.rating) : '';
           return `
             <button type="button" data-open-book="${b.id}" class="w-full text-left bg-paper rounded-2xl p-3.5 shadow-card border border-ink-100 flex items-center gap-3 active:scale-[0.99] transition">
-              ${getCoverDataUrl(b.title)
-                ? renderCoverThumb(b.title, 'w-12 h-16')
+              ${(b.coverUrl || getCoverDataUrl(b.title))
+                ? (b.coverUrl && !getCoverDataUrl(b.title)
+                    ? `<img src="${escapeHtml(b.coverUrl)}" alt="${escapeHtml(b.title)} 표지" loading="lazy" class="w-12 h-16 object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100" />`
+                    : renderCoverThumb(b.title, 'w-12 h-16'))
                 : `<div class="w-12 h-16 rounded-lg book-spine-shadow shrink-0 flex flex-col items-center justify-center text-white p-1" style="background:${col.bg};"><span class="text-base font-extrabold leading-none">${escapeHtml(b.title.slice(0, 1))}</span><span class="text-[9px] opacity-80 mt-1 truncate max-w-full">${escapeHtml(b.category.slice(0, 3))}</span></div>`
               }
               <div class="flex-1 min-w-0">
@@ -2571,15 +2594,17 @@
           const isSelected = iso === selectedCalDay;
           const isToday = iso === todayISO();
           cells += `
-            <button type="button" data-cal-day="${iso}" class="h-10 rounded-xl flex flex-col items-center justify-center relative text-xs font-semibold transition ${
+            <button type="button" data-cal-day="${iso}" class="h-10 rounded-xl flex flex-col items-center justify-center relative text-xs transition ${
               isSelected
-                ? 'bg-forest-500 text-white shadow-sm'
-                : isToday
-                  ? 'bg-amberwarm-100 text-amberwarm-600'
-                  : 'text-ink-700 hover:bg-ink-100'
+                ? 'bg-forest-600 text-white font-extrabold ring-2 ring-amberwarm-400 shadow-sm'
+                : hasRead
+                  ? 'bg-forest-500 text-white font-extrabold shadow-sm'
+                  : isToday
+                    ? 'bg-amberwarm-100 text-amberwarm-700 font-bold ring-1 ring-amberwarm-400'
+                    : 'text-ink-700 font-semibold hover:bg-ink-100'
             }">
-              <span>${day}</span>
-              ${hasRead ? `<span class="w-1.5 h-1.5 rounded-full mt-0.5 ${isSelected ? 'bg-amberwarm-300' : 'bg-forest-500'}"></span>` : '<span class="w-1.5 h-1.5 mt-0.5"></span>'}
+              <span class="leading-none">${day}</span>
+              ${hasRead ? `<span class="w-3.5 h-1 rounded-full mt-1 ${isSelected ? 'bg-amberwarm-300' : 'bg-white/90'}"></span>` : '<span class="w-3.5 h-1 mt-1"></span>'}
             </button>
           `;
         }
@@ -2817,7 +2842,7 @@
         const isRead = isRecRead(bk.t);
         const lvCls = getLevelBadgeColor(bk.l);
         return `
-          <div class="flex items-center gap-2.5 py-2.5 px-1.5 rounded-2xl transition ${isRead ? 'bg-forest-50/50' : ''}">
+          <div role="button" tabindex="0" data-rec-detail-t="${escapeHtml(bk.t)}" data-rec-detail-l="${escapeHtml(bk.l)}" data-rec-detail-c="${escapeHtml(bk.c)}" data-rec-detail-n="${bk.n || 0}" data-rec-detail-r="${isRead ? '1' : '0'}" class="cursor-pointer flex items-center gap-2.5 py-2.5 px-1.5 rounded-2xl hover:bg-ink-50 active:scale-[0.99] transition ${isRead ? 'bg-forest-50/50' : ''}">
             ${renderCoverThumb(bk.t, 'w-11 h-14')}
             <div class="flex-1 min-w-0">
               <p class="text-[13px] font-bold leading-snug line-clamp-2 ${isRead ? 'text-ink-700' : 'text-ink-900'}">
@@ -3108,7 +3133,17 @@
           <form id="bookForm" class="p-5 overflow-y-auto space-y-4">
             <div>
               <label class="block text-xs font-bold text-ink-700 mb-1.5">책 제목 *</label>
-              <input name="title" type="text" required value="${escapeHtml(b.title)}" placeholder="예: 알사탕" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400/40" />
+              <div class="flex gap-1.5">
+                <input id="bookFormTitleInput" name="title" type="text" required value="${escapeHtml(b.title)}" placeholder="예: 알사탕 (또는 우측 아이콘으로 입력)" class="flex-1 min-w-0 border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400/40" />
+                <button type="button" id="bookFormVoiceBtn" title="음성으로 책 제목 입력" aria-label="음성인식" class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center shrink-0 active:scale-95 transition">
+                  <i data-lucide="mic" class="w-4 h-4"></i>
+                </button>
+                <button type="button" id="bookFormTitleScanBtn" title="바코드 스캔으로 자동 등록" aria-label="바코드 스캔" class="w-11 h-11 rounded-xl bg-forest-50 text-forest-600 border border-forest-200/80 flex items-center justify-center shrink-0 active:scale-95 transition">
+                  <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <p id="bookFormVoiceStatus" class="hidden text-[11px] font-semibold text-sky-600 mt-1"></p>
+              <input id="bookFormCoverUrlInput" name="coverUrl" type="hidden" value="${escapeHtml(b.coverUrl || '')}" />
             </div>
             <div>
               <label class="block text-xs font-bold text-ink-700 mb-1.5">ISBN (선택)</label>
@@ -3217,23 +3252,105 @@
         async function lookupAndFillIsbn(rawIsbn) {
           const clean = cleanIsbnInput(rawIsbn);
           if (!isLikelyIsbn(clean)) return;
+          const noticeEl = document.getElementById('bookFormScanNotice');
+          if (noticeEl) {
+            noticeEl.classList.remove('hidden');
+            noticeEl.textContent = `ISBN ${clean} 책 정보를 검색하고 있어요...`;
+          }
+          let found = null;
+          // 1) Google Books API
           try {
             const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(clean)}`);
             const data = await res.json();
             const info = data && data.items && data.items[0] && data.items[0].volumeInfo;
             if (info && info.title) {
-              const formEl = document.getElementById('bookForm');
-              if (formEl) {
-                const tEl = formEl.querySelector('[name="title"]');
-                const aEl = formEl.querySelector('[name="author"]');
-                const pEl = formEl.querySelector('[name="totalPages"]');
-                if (tEl && !tEl.value.trim()) tEl.value = String(info.title || '');
-                if (aEl && !aEl.value.trim() && Array.isArray(info.authors)) aEl.value = info.authors.join(', ');
-                if (pEl && info.pageCount) pEl.value = String(info.pageCount);
-              }
-              showToast(`도서 정보를 불러왔어요: ${info.title}`);
+              found = {
+                title: String(info.title || ''),
+                author: Array.isArray(info.authors) ? info.authors.join(', ') : '',
+                publisher: String(info.publisher || ''),
+                pages: Number(info.pageCount) || 0,
+                coverUrl: (info.imageLinks && (info.imageLinks.thumbnail || info.imageLinks.smallThumbnail) || '').replace(/^http:/, 'https:'),
+                lang: String(info.language || ''),
+              };
             }
           } catch (e) {}
+          // 2) Open Library API fallback
+          if (!found) {
+            try {
+              const res2 = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(clean)}&format=json&jscmd=data`);
+              const data2 = await res2.json();
+              const ol = data2 && data2[`ISBN:${clean}`];
+              if (ol && ol.title) {
+                found = {
+                  title: String(ol.title || ''),
+                  author: Array.isArray(ol.authors) ? ol.authors.map(a => a.name).join(', ') : '',
+                  publisher: Array.isArray(ol.publishers) && ol.publishers[0] ? String(ol.publishers[0].name || '') : '',
+                  pages: Number(ol.number_of_pages) || 0,
+                  coverUrl: (ol.cover && (ol.cover.medium || ol.cover.small) || ''),
+                  lang: /[가-힣]/.test(ol.title) ? 'ko' : 'en',
+                };
+              }
+            } catch (e) {}
+          }
+          if (found && found.title) {
+            const formEl = document.getElementById('bookForm');
+            if (formEl) {
+              const tEl = formEl.querySelector('[name="title"]');
+              const aEl = formEl.querySelector('[name="author"]');
+              const pEl = formEl.querySelector('[name="totalPages"]');
+              const cEl = formEl.querySelector('[name="coverUrl"]');
+              const catEl = formEl.querySelector('[name="category"]');
+              if (tEl) tEl.value = found.title;
+              if (aEl && found.author) aEl.value = found.author;
+              if (pEl && found.pages > 0) pEl.value = String(found.pages);
+              if (cEl && found.coverUrl) cEl.value = found.coverUrl;
+              if (catEl && !/[가-힣]/.test(found.title) && /[A-Za-z]{2,}/.test(found.title)) catEl.value = '영어책';
+            }
+            if (noticeEl) {
+              noticeEl.classList.remove('hidden');
+              noticeEl.textContent = `자동 입력 완료: ${found.title}${found.author ? ' · ' + found.author : ''}`;
+            }
+            showToast(`웹에서 책 정보를 자동 입력했어요: ${found.title}`);
+          } else {
+            if (noticeEl) {
+              noticeEl.classList.remove('hidden');
+              noticeEl.textContent = `ISBN(${clean})은 입력되었지만 웹에서 책 정보를 찾지 못했어요. 제목을 직접 입력해 주세요.`;
+            }
+          }
+        }
+
+        // Wire top Title-row Voice & Scan buttons inside Add Book modal
+        const bfTitleVoiceBtn = document.getElementById('bookFormVoiceBtn');
+        const bfTitleScanBtn = document.getElementById('bookFormTitleScanBtn');
+        const bfTitleInp = document.getElementById('bookFormTitleInput');
+        const bfVoiceSt = document.getElementById('bookFormVoiceStatus');
+        if (bfTitleScanBtn && bfScanBtn) {
+          bfTitleScanBtn.addEventListener('click', () => bfScanBtn.click());
+        }
+        if (bfTitleVoiceBtn && bfTitleInp) {
+          bfTitleVoiceBtn.addEventListener('click', () => {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) { showToast('이 브라우저에서는 음성인식을 지원하지 않아요.'); return; }
+            stopVoiceRecognition();
+            try {
+              const rec = new SR();
+              activeSpeechRec = rec;
+              rec.lang = 'ko-KR';
+              rec.interimResults = true;
+              if (bfVoiceSt) { bfVoiceSt.classList.remove('hidden'); bfVoiceSt.textContent = '듣고 있어요... 책 제목을 말씀해 주세요'; }
+              rec.onresult = (ev) => {
+                let txt = '';
+                for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+                if (txt.trim()) {
+                  bfTitleInp.value = txt.trim();
+                  if (bfVoiceSt) bfVoiceSt.textContent = `인식됨: ${txt.trim()}`;
+                }
+              };
+              rec.onend = () => { activeSpeechRec = null; };
+              rec.onerror = () => { if (bfVoiceSt) bfVoiceSt.textContent = '음성을 인식하지 못했어요.'; activeSpeechRec = null; };
+              rec.start();
+            } catch (e) { showToast('음성인식을 시작할 수 없어요.'); }
+          });
         }
 
         if (bfScanBtn && bfScanBox && bfScanStop && bfScanNotice && bfIsbnInput) {
@@ -4300,9 +4417,84 @@
         }
       });
 
+      async function openRecBookDetailModal({ title, level, category, reviews, isRead }) {
+        const covSrc = getCoverDataUrl(title);
+        const enc = encodeURIComponent(title);
+        openModal(`
+          <div class="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-ink-900">추천도서 상세 정보</h3>
+            <button type="button" data-close-modal class="w-8 h-8 rounded-full bg-ink-100 text-ink-600 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="p-5 overflow-y-auto space-y-4">
+            <div class="flex gap-3.5">
+              ${covSrc
+                ? `<img src="${covSrc}" alt="${escapeHtml(title)} 표지" class="w-20 h-28 object-cover rounded-xl border border-ink-200 shadow-sm shrink-0 bg-ink-100" />`
+                : `<div class="w-20 h-28 rounded-xl border border-ink-200 bg-ink-100 text-ink-400 flex items-center justify-center shrink-0"><i data-lucide="book-open" class="w-7 h-7"></i></div>`
+              }
+              <div class="flex-1 min-w-0">
+                <h4 class="text-base font-extrabold text-ink-900 leading-snug">${escapeHtml(title)}</h4>
+                <div class="flex items-center gap-1.5 mt-2 flex-wrap">
+                  ${level ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-forest-50 text-forest-700">${escapeHtml(level)}</span>` : ''}
+                  ${category ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded bg-ink-100 text-ink-600">${escapeHtml(category)}</span>` : ''}
+                  ${reviews ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-coral-50 text-coral-500">리뷰 ${reviews}</span>` : ''}
+                  ${isRead ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-forest-500 text-white">읽음</span>` : ''}
+                </div>
+                <p id="recDetailMetaLine" class="text-xs text-ink-500 mt-2">웹에서 상세 정보를 불러오는 중이에요...</p>
+              </div>
+            </div>
+            <div id="recDetailDescBox" class="rounded-2xl bg-cream border border-ink-200/70 p-3.5 text-xs text-ink-700 leading-relaxed">
+              저자, 출판사, 책 소개를 검색하고 있습니다...
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <a href="https://search.shopping.naver.com/book/search?query=${enc}" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-forest-500 text-white text-[11px] font-bold text-center active:scale-95 transition">네이버 도서</a>
+              <a href="https://search.kyobobook.co.kr/search?keyword=${enc}" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-ink-900 text-white text-[11px] font-bold text-center active:scale-95 transition">교보문고</a>
+              <a href="https://www.google.com/search?q=${enc}+책" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-ink-100 text-ink-800 text-[11px] font-bold text-center active:scale-95 transition">Google 검색</a>
+            </div>
+          </div>
+        `);
+
+        // Live web lookup via Google Books API
+        const metaEl = document.getElementById('recDetailMetaLine');
+        const descEl = document.getElementById('recDetailDescBox');
+        try {
+          const cleanQ = title.replace(/시리즈.*$/, '').trim();
+          const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(cleanQ)}&maxResults=1`);
+          const data = await res.json();
+          const info = data && data.items && data.items[0] && data.items[0].volumeInfo;
+          if (info) {
+            const parts = [];
+            if (Array.isArray(info.authors) && info.authors.length) parts.push(info.authors.join(', '));
+            if (info.publisher) parts.push(info.publisher);
+            if (info.publishedDate) parts.push(info.publishedDate);
+            if (info.pageCount) parts.push(`${info.pageCount}쪽`);
+            if (metaEl) metaEl.textContent = parts.length ? parts.join(' · ') : '상세 메타데이터 없음';
+            if (descEl) descEl.textContent = info.description ? String(info.description).slice(0, 480) + (info.description.length > 480 ? '...' : '') : '등록된 책 소개가 없어요. 아래 서점/검색 버튼에서 자세한 내용을 확인해 보세요.';
+          } else {
+            if (metaEl) metaEl.textContent = '추가 도서 정보를 찾지 못했어요.';
+            if (descEl) descEl.textContent = '아래 네이버 도서, 교보문고, Google 검색 버튼으로 자세한 책 소개와 리뷰를 확인해 보세요.';
+          }
+        } catch (e) {
+          if (metaEl) metaEl.textContent = '네트워크 상태에 따라 조회할 수 없어요.';
+          if (descEl) descEl.textContent = '아래 서점/검색 버튼으로 자세한 책 소개를 확인해 보세요.';
+        }
+      }
+
+      document.addEventListener('click', (ev) => {
+        const recCard = ev.target.closest && ev.target.closest('[data-rec-detail-t]');
+        if (recCard && !ev.target.closest('button, a')) {
+          openRecBookDetailModal({
+            title: recCard.dataset.recDetailT,
+            level: recCard.dataset.recDetailL,
+            category: recCard.dataset.recDetailC,
+            reviews: Number(recCard.dataset.recDetailN) || 0,
+            isRead: recCard.dataset.recDetailR === '1',
+          });
+        }
+      });
+
       // Static button bindings
       document.getElementById('childSwitcherBtn').addEventListener('click', openChildSwitcherModal);
-      document.getElementById('openSearchBtn').addEventListener('click', () => openSearchModal(''));
+      document.getElementById('openSearchBtn')?.addEventListener('click', () => openSearchModal(''));
       document.getElementById('acYearPrevBtn').addEventListener('click', () => { acYear = Math.max(2024, acYear - 1); renderAcademicStats(); });
       document.getElementById('acYearNextBtn').addEventListener('click', () => { acYear = Math.min(2026, acYear + 1); renderAcademicStats(); });
       document.querySelectorAll('.ac-lang-btn').forEach(btn => {
@@ -4378,14 +4570,14 @@
           showToast('건우(2019년생) 기본 데이터로 복원되었어요!');
         });
       });
-      document.getElementById('homeQuickSearchInput').addEventListener('keydown', (e) => {
+      document.getElementById('homeQuickSearchInput')?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
           openSearchModal(e.target.value);
         }
       });
-      document.getElementById('homeVoiceSearchBtn').addEventListener('click', () => openSearchModal(document.getElementById('homeQuickSearchInput').value, 'voice'));
-      document.getElementById('homeBarcodeScanBtn').addEventListener('click', () => openSearchModal(document.getElementById('homeQuickSearchInput').value, 'scan'));
+      document.getElementById('homeVoiceSearchBtn')?.addEventListener('click', () => openSearchModal(document.getElementById('homeQuickSearchInput').value, 'voice'));
+      document.getElementById('homeBarcodeScanBtn')?.addEventListener('click', () => openSearchModal(document.getElementById('homeQuickSearchInput').value, 'scan'));
       document.getElementById('fabAddBook').addEventListener('click', () => openBookFormModal());
       const _heroBtn = document.getElementById('heroCardBtn');
       if (_heroBtn) {
@@ -4396,22 +4588,22 @@
           renderBooks();
         });
       }
-      const _jumpToStats = (metric, scrollId) => {
+      const _jumpToStats = (metric, scrollId, blockPos = 'start') => {
         if (metric) acMetric = metric;
         switchTab('stats');
         setTimeout(() => {
           const target = document.getElementById(scrollId);
-          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: blockPos });
         }, 120);
       };
       const _kpiStreakCard = document.getElementById('kpiStreakCard');
-      if (_kpiStreakCard) _kpiStreakCard.addEventListener('click', () => _jumpToStats(null, 'calMonthLabel'));
+      if (_kpiStreakCard) _kpiStreakCard.addEventListener('click', () => _jumpToStats(null, 'statsCalendarCard', 'start'));
       const _kpiCompCard = document.getElementById('kpiCompletedCard');
-      if (_kpiCompCard) _kpiCompCard.addEventListener('click', () => _jumpToStats('books', 'acCompareChart'));
+      if (_kpiCompCard) _kpiCompCard.addEventListener('click', () => _jumpToStats('books', 'acCompareChart', 'center'));
       const _kpiPgCard = document.getElementById('kpiPagesCard');
-      if (_kpiPgCard) _kpiPgCard.addEventListener('click', () => _jumpToStats('pages', 'acCompareChart'));
+      if (_kpiPgCard) _kpiPgCard.addEventListener('click', () => _jumpToStats('pages', 'acCompareChart', 'center'));
       const _weeklyBtn = document.getElementById('weeklyStreakCardBtn');
-      if (_weeklyBtn) _weeklyBtn.addEventListener('click', () => _jumpToStats(null, 'calMonthLabel'));
+      if (_weeklyBtn) _weeklyBtn.addEventListener('click', () => _jumpToStats(null, 'statsCalendarCard', 'start'));
 
       document.querySelectorAll('.period-pill').forEach(btn => {
         btn.addEventListener('click', () => {
