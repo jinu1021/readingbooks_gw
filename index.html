@@ -613,7 +613,7 @@
           </div>
           <p id="aladinWorkerTestMsg" class="hidden text-[11px] font-semibold text-ink-600 leading-relaxed"></p>
           <p class="text-[10px] text-ink-400 leading-relaxed">
-            <strong>알라딘 TTB 키</strong>를 넣은 무료 Cloudflare Worker 주소를 저장하면 바코드 스캔·음성인식·추천도서 상세 조회에서 가장 먼저 사용해요.
+            <strong>카카오 REST API 키 + 국립중앙도서관 인증키</strong>를 넣은 무료 Cloudflare Worker 주소를 저장하면 바코드 스캔·음성인식·추천도서 상세 조회에서 가장 먼저 사용해요.
           </p>
         </div>
 
@@ -3559,7 +3559,7 @@
 
             <div>
               <label class="block text-xs font-bold text-ink-700 mb-1.5">책 줄거리</label>
-              <textarea name="summary" rows="3" placeholder="바코드 스캔 또는 음성인식 시 교보문고 검색 기반으로 줄거리가 자동 입력됩니다." class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-forest-400/40">${escapeHtml(b.summary || '')}</textarea>
+              <textarea name="summary" rows="3" placeholder="바코드 스캔 또는 음성인식 시 도서 서버(카카오+국립중앙도서관)에서 줄거리가 자동 입력됩니다." class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-forest-400/40">${escapeHtml(b.summary || '')}</textarea>
             </div>
 
             <button type="submit" class="w-full py-3.5 rounded-2xl bg-forest-500 hover:bg-forest-600 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">
@@ -3582,7 +3582,8 @@
           if (!raw) return;
           if (bfScanNotice) {
             bfScanNotice.classList.remove('hidden');
-            bfScanNotice.textContent = `교보문고 기반으로 '${raw}' 책 정보를 찾는 중이에요...`;
+            const _hasWorker = !!(typeof state !== 'undefined' && state.settings && state.settings.aladinWorkerUrl && String(state.settings.aladinWorkerUrl).trim());
+            bfScanNotice.textContent = _hasWorker ? `도서 서버(카카오+국립중앙도서관)에서 '${raw}' 책 정보를 찾는 중이에요...` : `공개 도서 API로 '${raw}' 정보를 찾는 중이에요... (설정 탭에 Worker 주소 연결 시 표지·쪽수·줄거리 자동 입력)`;
           }
           const found = await fetchKyobobookInfo(raw);
           if (found && found.title) {
@@ -3619,7 +3620,8 @@
           } else {
             if (bfScanNotice) {
               bfScanNotice.classList.remove('hidden');
-              bfScanNotice.textContent = `'${raw}' 책 정보를 찾지 못했어요. 필요한 정보를 직접 입력해 주세요.`;
+              const _hasWorker2 = !!(typeof state !== 'undefined' && state.settings && state.settings.aladinWorkerUrl && String(state.settings.aladinWorkerUrl).trim());
+              bfScanNotice.textContent = _hasWorker2 ? `'${raw}' 책 정보를 도서 서버에서 찾지 못했어요. 직접 입력하거나 다시 시도해 주세요.` : `'${raw}' 책 정보를 찾지 못했어요. 설정 탭에서 도서 정보 자동 조회 서버(Worker)를 먼저 연결해 주세요.`;
             }
           }
         }
@@ -4757,7 +4759,7 @@
                   ${isRead ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-forest-500 text-white">읽음</span>` : ''}
                 </div>
                 <div id="recDetailMetaGrid" class="mt-2.5 space-y-1 text-xs text-ink-600">
-                  <p class="text-ink-400">교보문고 기반으로 책 정보를 불러오는 중이에요...</p>
+                  <p class="text-ink-400">도서 서버(카카오+국립중앙도서관)에서 책 정보를 불러오는 중이에요...</p>
                 </div>
               </div>
             </div>
@@ -4849,7 +4851,7 @@
           }
           _wMsg.classList.remove('hidden');
           _wMsg.className = 'text-[11px] font-semibold text-ink-500 leading-relaxed';
-          _wMsg.textContent = '서버 및 알라딘 API 연결을 확인 중이에요...';
+          _wMsg.textContent = '서버(카카오+국립중앙도서관) 연결을 확인 중이에요...';
           try {
             const tr = await _fetchWithTimeout(`${wVal}?isbn=9788936434120`, 7000);
             const td = await tr.json().catch(() => null);
@@ -4863,7 +4865,7 @@
               _wMsg.textContent = `연결 성공! «${td.title}» · ${td.pages ? td.pages + '쪽' : '쪽수 없음'} · 표지 ${td.coverUrl ? '있음' : '없음'} · 줄거리 ${td.summary ? '있음' : '없음'}`;
             } else {
               _wMsg.className = 'text-[11px] font-semibold text-coral-500 leading-relaxed';
-              _wMsg.textContent = (td && td.error) ? `오류: ${td.error}` : `응답 오류 (${tr.status}). Worker 코드와 ALADIN_TTB_KEY 설정을 확인해 주세요.`;
+              _wMsg.textContent = (td && td.error) ? `오류: ${td.error}` : `응답 오류 (${tr.status}). Worker 코드와 KAKAO_REST_API_KEY / NL_API_KEY 설정을 확인해 주세요.`;
             }
           } catch (err) {
             _wMsg.className = 'text-[11px] font-semibold text-coral-500 leading-relaxed';
