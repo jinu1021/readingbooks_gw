@@ -183,7 +183,8 @@
     html.dark .from-amberwarm-50 { --tw-gradient-from: #2B2312 !important; }
     html.dark .to-paper { --tw-gradient-to: #1B2420 !important; }
     html.dark header, html.dark .app-header, html.dark nav, html.dark .bottom-nav { background-color: rgba(18, 24, 21, 0.94) !important; border-color: #26312D !important; }
-    html.dark .border-ink-100, html.dark .border-ink-200, html.dark .border-ink-200\/70, html.dark .border-ink-200\/80 { border-color: #2C3833 !important; }
+    html.dark .border-ink-100, html.dark .border-ink-200, html.dark .border-ink-200\/70, html.dark .border-ink-200\/80 { border-color: rgba(255, 255, 255, 0.07) !important; }
+    html.dark .divide-ink-100\/80 > :not([hidden]) ~ :not([hidden]), html.dark .divide-ink-100 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(255, 255, 255, 0.06) !important; }
     html.dark .border-forest-200, html.dark .border-forest-200\/70 { border-color: #265242 !important; }
     html.dark .border-amberwarm-200, html.dark .border-amberwarm-300 { border-color: #5C491F !important; }
     html.dark .text-ink-900 { color: #F0F5F2 !important; }
@@ -196,7 +197,10 @@
     html.dark .text-amberwarm-700, html.dark .text-amberwarm-800 { color: #FCD34D !important; }
     html.dark input, html.dark select, html.dark textarea { background-color: #141B18 !important; color: #F0F5F2 !important; border-color: #33423C !important; }
     html.dark input::placeholder, html.dark textarea::placeholder { color: #6D7F77 !important; }
-    html.dark .shadow-card { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32) !important; }
+    html.dark .shadow-card { box-shadow: none !important; border-color: rgba(255, 255, 255, 0.07) !important; }
+    html.dark .shadow-sm { box-shadow: none !important; }
+    html.dark .bg-amberwarm-400, html.dark .bg-amberwarm-400.text-ink-900, html.dark .bg-amberwarm-300, html.dark .bg-amberwarm-300.text-ink-900 { color: #1B2420 !important; }
+    html.dark .bg-amberwarm-400 *, html.dark .bg-amberwarm-300 * { color: #1B2420 !important; }
     html.dark .matrix-sticky { background-color: #1B2420 !important; }
     html.dark .matrix-total-row { background-color: #212B27 !important; }
     html.dark .matrix-head-row { background-color: #172722 !important; }
@@ -5494,7 +5498,7 @@
                     if (t.toLowerCase().includes(q) || c.toLowerCase().includes(q) || l.toLowerCase().includes(q)) {
                       const loc = `${grade} · ${plan} · ${m}월 ${w}주차`;
                       const sk = `kp|${t}|${loc}`;
-                      if (!seen.has(sk)) { seen.add(sk); hits.push({ t, c, l, loc, a: bk.a || '' }); }
+                      if (!seen.has(sk)) { seen.add(sk); hits.push({ t, c, l, loc, a: bk.a || '', n: bk.n || 0 }); }
                     }
                   }
                 }
@@ -5510,7 +5514,7 @@
               if (t.toLowerCase().includes(q) || c.toLowerCase().includes(q) || l.toLowerCase().includes(q)) {
                 const loc = `${grade} · 학년별`;
                 const sk = `kb|${t}|${loc}`;
-                if (!seen.has(sk)) { seen.add(sk); hits.push({ t, c, l, loc, a: bk.a || '' }); }
+                if (!seen.has(sk)) { seen.add(sk); hits.push({ t, c, l, loc, a: bk.a || '', n: bk.n || 0 }); }
               }
             }
           }
@@ -5524,7 +5528,7 @@
               if (t.toLowerCase().includes(q) || c.toLowerCase().includes(q) || l.toLowerCase().includes(q) || a.toLowerCase().includes(q)) {
                 const loc = `영어책 · ${cat}${l ? ' (' + l + ')' : ''}`;
                 const sk = `eb|${t}|${loc}`;
-                if (!seen.has(sk)) { seen.add(sk); hits.push({ t, c, l, loc, a }); }
+                if (!seen.has(sk)) { seen.add(sk); hits.push({ t, c, l, loc, a, n: bk.n || 0 }); }
               }
             }
           }
@@ -5535,17 +5539,17 @@
           }
           _recGlobalRes.innerHTML = `
             <div class="bg-paper rounded-2xl p-3 border border-forest-200/80 shadow-card space-y-2">
-              <p class="text-[11px] font-bold text-forest-700">전체 추천도서 검색 결과 ${hits.length}건${hits.length > 40 ? ' (상위 40건 표시)' : ''}</p>
-              <div class="space-y-1.5 max-h-[300px] overflow-y-auto">
-                ${hits.slice(0, 40).map(h => `
-                  <button type="button" data-open-rec-detail="${escapeHtml(h.t)}" data-rec-detail-cat="${escapeHtml(h.c)}" data-rec-detail-level="${escapeHtml(h.l)}" class="w-full text-left flex items-center gap-2.5 p-2 rounded-xl bg-cream border border-ink-100 active:scale-[0.99] transition">
+              <p class="text-[11px] font-bold text-forest-700">전체 추천도서 검색 결과 ${hits.length}건${hits.length > 100 ? ' (상위 100건 표시)' : ''}</p>
+              <div class="space-y-1.5 max-h-[420px] overflow-y-auto">
+                ${hits.slice(0, 100).map(h => `
+                  <div role="button" tabindex="0" data-rec-detail-t="${escapeHtml(h.t)}" data-rec-detail-l="${escapeHtml(h.l)}" data-rec-detail-c="${escapeHtml(h.c)}" data-rec-detail-n="${h.n || 0}" data-rec-detail-r="${isRecRead(h.t) ? '1' : '0'}" class="cursor-pointer w-full text-left flex items-center gap-2.5 p-2 rounded-xl bg-cream border border-ink-100 hover:bg-ink-50 active:scale-[0.99] transition">
                     ${renderCoverThumb(h.t, 'w-9 h-12', h.a)}
                     <div class="min-w-0 flex-1">
                       <p class="text-xs font-bold text-ink-900 truncate">${escapeHtml(h.t)}</p>
                       <p class="text-[10px] font-semibold text-forest-700 mt-0.5 truncate">${escapeHtml(h.loc)}</p>
                       ${h.c ? `<p class="text-[10px] text-ink-400 truncate">${escapeHtml(h.c)}</p>` : ''}
                     </div>
-                  </button>
+                  </div>
                 `).join('')}
               </div>
             </div>`;
