@@ -252,7 +252,8 @@
               </div>
               <p class="text-[11px] text-ink-500">연속 독서일</p>
               <p id="kpiStreak" class="text-lg font-extrabold text-ink-900 mt-0.5">0일</p>
-              <p id="kpiStreakSub" class="text-[10px] font-medium text-ink-400 mt-0.5 truncate">달력 보기 ›</p>
+              <p class="text-[9px] font-medium text-ink-400 mt-1 leading-none">최장 연속 독서일 기록</p>
+              <p id="kpiStreakSub" class="text-[10px] font-bold text-ink-600 mt-0.5 leading-tight">-</p>
             </button>
             <button type="button" id="kpiCompletedCard" class="text-left bg-paper rounded-2xl p-3.5 shadow-card border border-ink-100 active:scale-[0.98] transition">
               <div class="w-7 h-7 rounded-xl bg-forest-50 text-forest-500 flex items-center justify-center mb-2">
@@ -306,9 +307,6 @@
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-lg font-extrabold text-ink-900">우리 아이 책장</h2>
           <div class="flex items-center gap-2">
-            <button id="autoFillCoversBtn" type="button" class="text-[11px] font-bold text-forest-700 bg-forest-50 border border-forest-200/80 px-2.5 py-1 rounded-full flex items-center gap-1 active:scale-95 transition">
-              <i data-lucide="image" class="w-3.5 h-3.5"></i>표지 자동 채우기
-            </button>
             <span id="booksTotalCount" class="text-xs font-semibold text-ink-500">0권</span>
           </div>
         </div>
@@ -597,44 +595,21 @@
           </button>
         </div>
 
-        <!-- Aladin Cloudflare Worker Setting (Recommended: Cover + Title + Author + Pages + Summary) -->
+        <!-- 도서 정보 자동 조회 서버 (Cloudflare Worker) -->
         <div class="bg-paper rounded-3xl p-4 shadow-card border-2 border-forest-200 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-extrabold text-ink-900">도서 정보 자동 조회 서버 (추천)</h3>
-              <p class="text-[11px] text-ink-500 mt-0.5">Cloudflare Worker 주소 연결 시 ISBN으로 <strong>표지·제목·저자·쪽수·줄거리</strong>를 한 번에 가져와요</p>
+              <h3 class="text-sm font-extrabold text-ink-900">도서 정보 자동 조회 서버</h3>
+              <p class="text-[11px] text-ink-500 mt-0.5">저장된 서버 주소로 표지·제목·저자·쪽수·줄거리를 자동으로 가져와요</p>
             </div>
-            <span id="aladinWorkerStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-ink-100 text-ink-500 shrink-0">미설정</span>
+            <span id="aladinWorkerStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-forest-100 text-forest-700 shrink-0">연동됨</span>
           </div>
           <div class="flex gap-1.5">
-            <input id="aladinWorkerUrlInput" type="url" inputmode="url" placeholder="https://geonwoo-book-api.아이디.workers.dev" class="flex-1 min-w-0 border border-ink-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-forest-400/40" />
+            <input id="aladinWorkerUrlInput" type="url" inputmode="url" value="https://gw-book-api.jinu1021.workers.dev" class="flex-1 min-w-0 border border-ink-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-forest-400/40" />
             <button id="aladinWorkerSaveBtn" type="button" class="px-3 py-2 rounded-xl bg-forest-500 text-white text-xs font-bold shrink-0 active:scale-95 transition">저장</button>
             <button id="aladinWorkerTestBtn" type="button" class="px-3 py-2 rounded-xl bg-amberwarm-100 text-amberwarm-800 text-xs font-bold shrink-0 active:scale-95 transition">테스트</button>
           </div>
           <p id="aladinWorkerTestMsg" class="hidden text-[11px] font-semibold text-ink-600 leading-relaxed"></p>
-          <p class="text-[10px] text-ink-400 leading-relaxed">
-            <strong>카카오 REST API 키 + 국립중앙도서관 인증키</strong>를 넣은 무료 Cloudflare Worker 주소를 저장하면 바코드 스캔·음성인식·추천도서 상세 조회에서 가장 먼저 사용해요.
-          </p>
-        </div>
-
-        <!-- Kakao Book Search API Setting -->
-        <div class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-extrabold text-ink-900">카카오 책 검색 API 키</h3>
-              <p class="text-[11px] text-ink-500 mt-0.5">국내 한글책·영어책 ISBN·제목·줄거리·표지를 정확하게 가져와요</p>
-            </div>
-            <span id="kakaoKeyStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-ink-100 text-ink-500 shrink-0">미설정</span>
-          </div>
-          <div class="flex gap-1.5">
-            <input id="kakaoApiKeyInput" type="password" placeholder="REST API 키 입력 (32자리)" class="flex-1 min-w-0 border border-ink-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-forest-400/40" />
-            <button id="kakaoApiSaveBtn" type="button" class="px-3 py-2 rounded-xl bg-forest-500 text-white text-xs font-bold shrink-0 active:scale-95 transition">저장</button>
-            <button id="kakaoApiTestBtn" type="button" class="px-3 py-2 rounded-xl bg-amberwarm-100 text-amberwarm-800 text-xs font-bold shrink-0 active:scale-95 transition">테스트</button>
-          </div>
-          <p id="kakaoApiTestMsg" class="hidden text-[11px] font-semibold text-ink-600"></p>
-          <p class="text-[10px] text-ink-400 leading-relaxed">
-            무료 발급: <strong>developers.kakao.com</strong> → 내 애플리케이션 추가 → <strong>REST API 키</strong> 복사 후 위 입력창에 붙여넣고 저장하세요.
-          </p>
         </div>
 
         <!-- Child Profiles Management -->
@@ -714,7 +689,7 @@
 
     <!-- Modal Root -->
     <div id="modalRoot" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-ink-900/45 backdrop-blur-[2px] p-0 sm:p-4 modal-backdrop">
-      <div id="modalCard" class="w-full max-w-[480px] max-h-[90vh] bg-paper rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col modal-sheet"></div>
+      <div id="modalCard" class="w-full max-w-[500px] max-h-[95dvh] bg-paper rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col modal-sheet"></div>
     </div>
 
     <!-- Toast -->
@@ -1294,12 +1269,20 @@
         return 'data:image/webp;base64,' + BOOK_COVERS.imgs[key];
       }
 
-      function renderCoverThumb(title, sizeCls = 'w-11 h-14') {
-        const src = getCoverDataUrl(title);
-        if (src) {
-          return `<img src="${src}" alt="${escapeHtml(title)} 표지" loading="lazy" class="${sizeCls} object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100" />`;
+      function renderCoverThumb(title, sizeCls = 'w-11 h-14', author = '') {
+        const cleanT = String(title || '').replace(/시리즈.*$/, '').trim();
+        const recKey = cleanT.toLowerCase();
+        const cachedCov = (state.recCoverCache && state.recCoverCache[recKey]) ? state.recCoverCache[recKey] : '';
+        const localSrc = getCoverDataUrl(title, author);
+        const src = cachedCov || localSrc;
+        const domKey = `r:${recKey}`;
+        if (!cachedCov && cleanT) {
+          setTimeout(() => queueAutoRecCover(title, author, domKey, `${sizeCls} object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100`), 20);
         }
-        return `<div class="${sizeCls} rounded-lg border border-ink-200/80 bg-ink-100 text-ink-400 shrink-0 flex items-center justify-center"><i data-lucide="book-open" class="w-4 h-4"></i></div>`;
+        if (src) {
+          return `<img data-auto-cover-key="${escapeHtml(domKey)}" src="${escapeHtml(src)}" alt="${escapeHtml(title)} 표지" loading="lazy" class="${sizeCls} object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100" />`;
+        }
+        return `<div data-auto-cover-key="${escapeHtml(domKey)}" data-cover-cls="${sizeCls} object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100" class="${sizeCls} rounded-lg border border-ink-200/80 bg-ink-100 text-ink-400 shrink-0 flex items-center justify-center"><i data-lucide="book-open" class="w-4 h-4"></i></div>`;
       }
 
       function isRecRead(title) {
@@ -2304,30 +2287,147 @@
         }
       }
 
+      const DEFAULT_WORKER_URL = 'https://gw-book-api.jinu1021.workers.dev';
+      var _workerCoverQueue = [];
+      var _workerCoverInFlight = 0;
+      var _workerCoverTried = new Set();
+
+      function getActiveWorkerUrl() {
+        const raw = (typeof state !== 'undefined' && state.settings && state.settings.aladinWorkerUrl)
+          ? String(state.settings.aladinWorkerUrl).trim()
+          : '';
+        return _normalizeWorkerUrl(raw || DEFAULT_WORKER_URL);
+      }
+
+      function getLongestStreakInfo(childId) {
+        const dates = Array.from(getReadDatesSet(childId)).filter(Boolean).sort();
+        if (!dates.length) return { days: 0, endDate: '' };
+        let bestLen = 1, bestEnd = dates[0];
+        let curLen = 1, curEnd = dates[0];
+        for (let i = 1; i < dates.length; i++) {
+          const prev = new Date(dates[i - 1] + 'T00:00:00');
+          const curr = new Date(dates[i] + 'T00:00:00');
+          const diffDays = Math.round((curr - prev) / 86400000);
+          if (diffDays === 1) {
+            curLen++;
+            curEnd = dates[i];
+          } else if (diffDays > 1) {
+            curLen = 1;
+            curEnd = dates[i];
+          }
+          if (curLen >= bestLen) {
+            bestLen = curLen;
+            bestEnd = curEnd;
+          }
+        }
+        const m = bestEnd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const endShort = m ? `${m[1].slice(2)}.${m[2]}.${m[3]}` : bestEnd;
+        return { days: bestLen, endDate: endShort };
+      }
+
+      function _pumpWorkerCoverQueue() {
+        const wUrl = getActiveWorkerUrl();
+        if (!wUrl) return;
+        while (_workerCoverInFlight < 3 && _workerCoverQueue.length > 0) {
+          const job = _workerCoverQueue.shift();
+          _workerCoverInFlight++;
+          (async () => {
+            try {
+              const qStr = job.isbn ? `isbn=${encodeURIComponent(job.isbn)}` : `q=${encodeURIComponent(job.query)}`;
+              const res = await _fetchWithTimeout(`${wUrl}?${qStr}`, 5500);
+              if (!res.ok) return;
+              const data = await res.json().catch(() => null);
+              const cov = data && data.ok && data.coverUrl ? String(data.coverUrl).replace(/^http:/i, 'https:').trim() : '';
+              if (!cov) return;
+              if (job.type === 'book' && job.bookId) {
+                const bk = (state.books || []).find(x => x.id === job.bookId);
+                if (bk) {
+                  bk.coverUrl = cov;
+                  if (!bk.summary && data.summary) bk.summary = String(data.summary).trim();
+                  if ((!bk.totalPages || bk.totalPages <= 0) && data.pages > 0) bk.totalPages = Number(data.pages);
+                  saveState();
+                }
+              } else if (job.type === 'rec' && job.recKey) {
+                if (!state.recCoverCache) state.recCoverCache = {};
+                state.recCoverCache[job.recKey] = cov;
+                saveState();
+              }
+              if (typeof job.onLoaded === 'function') job.onLoaded(cov);
+              const escKey = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(job.domKey) : job.domKey.replace(/"/g, '\"');
+              document.querySelectorAll(`[data-auto-cover-key="${escKey}"]`).forEach(el => {
+                if (el.tagName === 'IMG') {
+                  el.src = cov;
+                } else {
+                  const cls = el.dataset.coverCls || 'w-11 h-14 object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100';
+                  el.outerHTML = `<img src="${cov}" alt="" loading="lazy" class="${cls}" />`;
+                }
+              });
+            } catch (e) {}
+            finally {
+              _workerCoverInFlight--;
+              _pumpWorkerCoverQueue();
+            }
+          })();
+        }
+      }
+
+      function queueAutoBookCover(book, domKey, coverCls, onLoaded) {
+        if (!book || !book.title) return;
+        const t = String(book.title || '').trim();
+        const a = String(book.author || '').trim();
+        const key = `b:${book.id}`;
+        if (_workerCoverTried.has(key)) return;
+        _workerCoverTried.add(key);
+        const query = a && a !== '작가 미상' ? `${t} ${a}` : t;
+        _workerCoverQueue.push({
+          type: 'book',
+          bookId: book.id,
+          isbn: book.isbn ? cleanIsbnInput(book.isbn) : '',
+          query,
+          domKey: domKey || key,
+          coverCls: coverCls || '',
+          onLoaded,
+        });
+        _pumpWorkerCoverQueue();
+      }
+
+      function queueAutoRecCover(title, author = '', domKey = '', coverCls = '') {
+        const t = String(title || '').replace(/시리즈.*$/, '').trim();
+        if (!t) return;
+        const recKey = t.toLowerCase();
+        if (state.recCoverCache && state.recCoverCache[recKey]) return;
+        const key = `r:${recKey}`;
+        if (_workerCoverTried.has(key)) return;
+        _workerCoverTried.add(key);
+        const a = String(author || '').trim();
+        const query = a ? `${t} ${a}` : t;
+        _workerCoverQueue.push({
+          type: 'rec',
+          recKey,
+          query,
+          domKey: domKey || key,
+          coverCls,
+        });
+        _pumpWorkerCoverQueue();
+      }
+
       function _normalizeWorkerUrl(raw) {
         let u = String(raw || '').trim().replace(/\/+$/, '');
         if (!u) return '';
         if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+        if (/^http:\/\/.*\.workers\.dev/i.test(u)) u = u.replace(/^http:/i, 'https:');
         return u;
       }
 
       function renderSettingsTab() {
         applyTheme();
-        const wUrl = (state.settings && state.settings.aladinWorkerUrl) ? _normalizeWorkerUrl(state.settings.aladinWorkerUrl) : '';
+        const wUrl = getActiveWorkerUrl();
         const wInp = document.getElementById('aladinWorkerUrlInput');
         const wBadge = document.getElementById('aladinWorkerStatusBadge');
         if (wInp && !wInp.matches(':focus')) wInp.value = wUrl;
         if (wBadge) {
           wBadge.textContent = wUrl ? '연동됨' : '미설정';
           wBadge.className = `text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${wUrl ? 'bg-forest-100 text-forest-700' : 'bg-ink-100 text-ink-500'}`;
-        }
-        const kKey = (state.settings && state.settings.kakaoRestKey) ? String(state.settings.kakaoRestKey).trim() : '';
-        const kInp = document.getElementById('kakaoApiKeyInput');
-        const kBadge = document.getElementById('kakaoKeyStatusBadge');
-        if (kInp && !kInp.matches(':focus')) kInp.value = kKey;
-        if (kBadge) {
-          kBadge.textContent = kKey ? '연동됨' : '미설정';
-          kBadge.className = `text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${kKey ? 'bg-forest-100 text-forest-700' : 'bg-ink-100 text-ink-500'}`;
         }
         const child = getActiveChild();
         document.getElementById('settingsChildCount').textContent = `${state.children.length}명`;
@@ -2430,6 +2530,11 @@
         };
 
         document.getElementById('kpiStreak').textContent = `${streak}일`;
+        const _lsInfo = getLongestStreakInfo(child.id);
+        const _lsEl = document.getElementById('kpiStreakSub');
+        if (_lsEl) {
+          _lsEl.textContent = _lsInfo.days > 0 ? `${_lsInfo.days}일 (${_lsInfo.endDate} 종료)` : '기록 없음';
+        }
         document.getElementById('kpiTotalCompleted').textContent = `${curBooksCnt.toLocaleString()}권`;
         const bDelta = fmtDelta(curBooksCnt, prevBooksCnt, '권');
         const bDeltaEl = document.getElementById('kpiBooksDelta');
@@ -2648,8 +2753,11 @@
             <button type="button" data-open-book="${b.id}" class="w-full text-left bg-paper rounded-2xl p-3.5 shadow-card border border-ink-100 flex items-center gap-3 active:scale-[0.99] transition">
               ${(() => {
                 const _src = b.coverUrl || getCoverDataUrl(b.title, b.author);
+                if (!b.coverUrl) {
+                  setTimeout(() => queueAutoBookCover(b, `b:${b.id}`, 'w-12 h-16 object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100'), 20);
+                }
                 return _src
-                  ? `<img src="${escapeHtml(_src)}" alt="${escapeHtml(b.title)} 표지" loading="lazy" class="w-12 h-16 object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100" />`
+                  ? `<img data-auto-cover-key="b:${b.id}" src="${escapeHtml(_src)}" alt="${escapeHtml(b.title)} 표지" loading="lazy" class="w-12 h-16 object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100" />`
                   : `<div class="w-12 h-16 rounded-lg book-spine-shadow shrink-0 flex flex-col items-center justify-center text-white p-1" style="background:${col.bg};"><span class="text-base font-extrabold leading-none">${escapeHtml(b.title.slice(0, 1))}</span><span class="text-[9px] opacity-80 mt-1 truncate max-w-full">${escapeHtml(b.category.slice(0, 3))}</span></div>`;
               })()}
               <div class="flex-1 min-w-0">
@@ -3317,9 +3425,7 @@
           : null;
 
         // 1) Cloudflare Worker -> Aladin Open API (BEST: cover + title + author + pages + summary in 1 CORS-free call!)
-        const workerUrl = (typeof state !== 'undefined' && state.settings && state.settings.aladinWorkerUrl)
-          ? _normalizeWorkerUrl(state.settings.aladinWorkerUrl)
-          : '';
+        const workerUrl = getActiveWorkerUrl();
         if (workerUrl) {
           try {
             const wParam = isIsbn ? `isbn=${encodeURIComponent(cleanIsbn)}` : `q=${encodeURIComponent(q)}`;
@@ -3483,7 +3589,7 @@
             <h3 class="text-base font-extrabold text-ink-900">${isEdit ? '책 정보 수정' : '새 책 등록하기'}</h3>
             <button type="button" data-close-modal class="w-8 h-8 rounded-full bg-ink-100 text-ink-600 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
           </div>
-          <form id="bookForm" class="p-5 overflow-y-auto space-y-4">
+          <form id="bookForm" class="p-5 overflow-y-auto flex-1 space-y-4 min-h-[78dvh] flex flex-col">
             <div>
               <label class="block text-xs font-bold text-ink-700 mb-1.5">책 제목 *</label>
               <div class="flex gap-1.5">
@@ -3557,14 +3663,18 @@
               </div>
             </div>
 
-            <div>
+            <div class="flex-1 flex flex-col min-h-[160px]">
               <label class="block text-xs font-bold text-ink-700 mb-1.5">책 줄거리</label>
-              <textarea name="summary" rows="3" placeholder="바코드 스캔 또는 음성인식 시 도서 서버(카카오+국립중앙도서관)에서 줄거리가 자동 입력됩니다." class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-forest-400/40">${escapeHtml(b.summary || '')}</textarea>
+              <textarea name="summary" rows="6" placeholder="바코드 스캔 또는 음성인식 시 도서 서버에서 줄거리가 자동 입력됩니다." class="w-full flex-1 min-h-[150px] max-h-[340px] overflow-y-auto resize-y border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-forest-400/40">${escapeHtml(b.summary || '')}</textarea>
             </div>
 
-            <button type="submit" class="w-full py-3.5 rounded-2xl bg-forest-500 hover:bg-forest-600 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">
-              ${isEdit ? '수정 내용 저장' : '책장에 저장하기'}
-            </button>
+            <div class="sticky bottom-0 -mx-5 -mb-5 px-5 py-3.5 bg-paper border-t border-ink-100 flex gap-2 mt-auto">
+              ${isEdit
+                ? `<button type="submit" class="w-full py-3.5 rounded-2xl bg-forest-500 hover:bg-forest-600 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">수정 내용 저장</button>`
+                : `<button type="submit" name="submitAction" value="save" class="flex-1 py-3.5 rounded-2xl bg-forest-500 hover:bg-forest-600 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">책장에 저장하기</button>
+                   <button type="button" id="bookFormSaveAndMoreBtn" class="flex-1 py-3.5 rounded-2xl bg-amberwarm-100 hover:bg-amberwarm-200 text-amberwarm-800 border border-amberwarm-300 font-bold text-sm active:scale-[0.99] transition">추가 등록하기</button>`
+              }
+            </div>
           </form>
         `);
 
@@ -3756,6 +3866,7 @@
               currentPage,
               rating: 0,
               minutes: 0,
+              addedAt: todayISO(),
               startedAt: status === 'wishlist' ? '' : todayISO(),
               completedAt: status === 'completed' ? todayISO() : '',
               notes: [],
@@ -3770,9 +3881,27 @@
             }
           }
           saveState();
-          closeModal();
-          renderAll();
+          if (window._keepBookFormOpen) {
+            window._keepBookFormOpen = false;
+            renderAll();
+            openBookFormModal(null);
+            showToast('책장에 저장했어요! 다음 책을 등록해 주세요.');
+          } else {
+            closeModal();
+            renderAll();
+          }
         });
+        const _moreBtn = document.getElementById('bookFormSaveAndMoreBtn');
+        if (_moreBtn) {
+          _moreBtn.addEventListener('click', () => {
+            window._keepBookFormOpen = true;
+            const formEl = document.getElementById('bookForm');
+            if (formEl) {
+              if (typeof formEl.requestSubmit === 'function') formEl.requestSubmit();
+              else formEl.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            }
+          });
+        }
       }
 
       function openBookDetailModal(bookId) {
@@ -3793,8 +3922,13 @@
           </div>
           <div class="p-5 overflow-y-auto space-y-5">
             <div class="flex items-center gap-4">
-              <div class="w-16 h-22 rounded-xl book-spine-shadow shrink-0 flex items-center justify-center text-white font-extrabold text-2xl py-6" style="background:${col.bg};">
-                ${escapeHtml(b.title.slice(0, 1))}
+              <div id="detailBookCoverWrap" class="w-20 h-28 rounded-xl book-spine-shadow shrink-0 overflow-hidden flex items-center justify-center text-white font-extrabold text-2xl" style="background:${col.bg};">
+                ${(() => {
+                  const _dcov = b.coverUrl || getCoverDataUrl(b.title, b.author || '');
+                  return _dcov
+                    ? `<img src="${escapeHtml(_dcov)}" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover" />`
+                    : `<span>${escapeHtml(b.title.slice(0, 1))}</span>`;
+                })()}
               </div>
               <div class="min-w-0 flex-1">
                 <h3 class="text-lg font-extrabold text-ink-900 leading-snug">${escapeHtml(b.title)}</h3>
@@ -3820,23 +3954,15 @@
               </div>
             </div>
 
-            <!-- Child's Notes -->
-            <div class="space-y-2.5">
-              <h4 class="text-sm font-bold text-ink-900">아이의 한마디 / 독서 노트</h4>
-              <form id="addNoteForm" class="flex gap-2">
-                <input name="noteText" type="text" required placeholder="재미있었던 부분을 적어주세요..." class="flex-1 border border-ink-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-forest-400/40" />
-                <button type="submit" class="px-3.5 py-2 rounded-xl bg-forest-500 text-white text-xs font-bold shrink-0">남기기</button>
-              </form>
-              <div class="space-y-2">
-                ${notes.length === 0 ? `<p class="text-xs text-ink-400 py-2">아직 남긴 한마디가 없어요.</p>` : notes.map(n => `
-                  <div class="bg-amberwarm-50 border border-amberwarm-100 rounded-xl p-3 flex items-start justify-between gap-2">
-                    <div>
-                      <p class="text-xs text-ink-800 leading-relaxed">“${escapeHtml(n.text)}”</p>
-                      <p class="text-[10px] text-ink-400 mt-1">${escapeHtml(n.date)}</p>
-                    </div>
-                    <button type="button" data-del-note="${n.id}" class="text-ink-300 hover:text-coral-500 shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
-                  </div>
-                `).join('')}
+            <!-- Reading Dates -->
+            <div class="bg-cream rounded-2xl p-4 border border-ink-100 grid grid-cols-2 gap-3">
+              <div>
+                <p class="text-[11px] font-semibold text-ink-500">책장에 추가한 날</p>
+                <p class="text-sm font-extrabold text-ink-900 mt-1">${escapeHtml(b.addedAt || b.startedAt || b.completedAt || '-')}</p>
+              </div>
+              <div>
+                <p class="text-[11px] font-semibold text-ink-500">완독한 날</p>
+                <p class="text-sm font-extrabold ${b.completedAt ? 'text-forest-600' : 'text-ink-400'} mt-1">${escapeHtml(b.completedAt || '진행 중')}</p>
               </div>
             </div>
           </div>
@@ -3897,7 +4023,8 @@
           });
         });
 
-        document.getElementById('addNoteForm').addEventListener('submit', e => {
+        const _addNoteFormEl = document.getElementById('addNoteForm');
+        if (_addNoteFormEl) _addNoteFormEl.addEventListener('submit', e => {
           e.preventDefault();
           const text = String(new FormData(e.target).get('noteText') || '').trim();
           if (!text) return;
@@ -3918,6 +4045,12 @@
           });
         });
 
+        if (!b.coverUrl) {
+          queueAutoBookCover(b, `b:${b.id}`, '', cov => {
+            const cw = document.getElementById('detailBookCoverWrap');
+            if (cw && cov) cw.innerHTML = `<img src="${escapeHtml(cov)}" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover" />`;
+          });
+        }
         document.getElementById('detailEditBtn').addEventListener('click', () => openBookFormModal(b));
         document.getElementById('detailDelBtn').addEventListener('click', () => {
           openConfirmModal(`‘${b.title}’ 삭제`, '이 책과 관련된 독서 기록을 모두 삭제할까요?', () => {
@@ -4769,7 +4902,6 @@
                 정보를 조회하고 있습니다...
               </div>
             </div>
-            <p id="recDetailSourceNote" class="text-[10px] text-ink-400 text-right"></p>
           </div>
         `);
 
@@ -4794,7 +4926,7 @@
           if (descEl) {
             descEl.textContent = found.summary ? found.summary.slice(0, 700) + (found.summary.length > 700 ? '...' : '') : '등록된 줄거리 정보가 없어요.';
           }
-          if (srcEl) srcEl.textContent = `출처: ${found.source}`;
+          if (srcEl) srcEl.textContent = '';
         } else {
           if (metaEl) metaEl.innerHTML = '<p class="text-ink-400">상세 정보를 불러오지 못했어요.</p>';
           if (descEl) descEl.textContent = '네트워크 상태 또는 도서 DB 제약으로 줄거리 정보를 가져오지 못했습니다.';
