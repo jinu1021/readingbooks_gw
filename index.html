@@ -170,6 +170,21 @@
     html.dark .bg-amberwarm-100 { background-color: #3B2F14 !important; }
     html.dark .bg-sky-50 { background-color: #152836 !important; }
     html.dark .bg-coral-50 { background-color: #331B1B !important; }
+    html.dark .bg-cream\/95, html.dark .bg-cream\/90, html.dark .bg-cream\/80 { background-color: rgba(17, 22, 20, 0.94) !important; }
+    html.dark .bg-white\/95, html.dark .bg-white\/90, html.dark .bg-white\/80 { background-color: rgba(26, 34, 31, 0.94) !important; }
+    html.dark .bg-paper\/90, html.dark .bg-paper\/80 { background-color: rgba(26, 34, 31, 0.92) !important; }
+    html.dark .bg-ink-200, html.dark .bg-ink-200\/70 { background-color: #313F3A !important; }
+    html.dark header, html.dark nav { background-color: rgba(17, 22, 20, 0.94) !important; border-color: #26312D !important; }
+    html.dark input, html.dark select, html.dark textarea { background-color: #1A221F !important; color: #F0F5F2 !important; border-color: #2E3B36 !important; }
+    html.dark input::placeholder, html.dark textarea::placeholder { color: #6B7C75 !important; }
+    html.dark .from-amberwarm-50 { --tw-gradient-from: #2E2513 !important; }
+    html.dark .to-paper { --tw-gradient-to: #1A221F !important; }
+    html.dark .bg-forest-100 { background-color: #1C3D30 !important; }
+    html.dark .text-ink-700 { color: #D4DFDA !important; }
+    html.dark .text-ink-600 { color: #B4C2BC !important; }
+    html.dark .text-ink-500 { color: #8F9E97 !important; }
+    html.dark .text-amberwarm-800 { color: #FCD34D !important; }
+    html.dark .text-forest-700, html.dark .text-forest-800 { color: #86EFAC !important; }
     html.dark .border-ink-100, html.dark .border-ink-200, html.dark .border-ink-200\/70, html.dark .border-ink-200\/80 { border-color: #2E3B36 !important; }
     html.dark .border-forest-200, html.dark .border-forest-200\/70 { border-color: #265242 !important; }
     html.dark .text-ink-900 { color: #F0F5F2 !important; }
@@ -316,7 +331,7 @@
       <!-- TAB 2: BOOKSHELF -->
       <section id="tab-books" class="tab-view hidden space-y-3.5">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-lg font-extrabold text-ink-900">우리 아이 책장</h2>
+          <h2 class="text-lg font-extrabold text-ink-900">건우 책장</h2>
           <div class="flex items-center gap-2">
             <span id="booksTotalCount" class="text-xs font-semibold text-ink-500">0권</span>
           </div>
@@ -369,6 +384,13 @@
           </div>
           <span id="recCountPill" class="text-[11px] font-bold text-forest-700 bg-forest-50 px-2.5 py-1 rounded-full border border-forest-200/70">0권</span>
         </div>
+
+        <!-- Global Recommended Books Real-time Search -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-ink-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="recGlobalSearchInput" type="search" placeholder="추천도서 전체 검색 (제목, 분야, 레벨)..." class="w-full bg-paper border border-ink-200 rounded-2xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400/40 focus:border-forest-500 transition" />
+        </div>
+        <div id="recGlobalSearchResults" class="hidden space-y-2"></div>
 
         <!-- Language Segmented Toggle (한글책 / 영어책) -->
         <div class="flex bg-ink-100 p-1 rounded-2xl gap-1">
@@ -597,13 +619,15 @@
               <i id="darkModeIcon" data-lucide="moon" class="w-5 h-5"></i>
             </div>
             <div>
-              <p class="text-sm font-bold text-ink-900">다크모드</p>
-              <p class="text-[11px] text-ink-500">어두운 환경에서 눈이 편안한 테마</p>
+              <p class="text-sm font-bold text-ink-900">화면 테마</p>
+              <p class="text-[11px] text-ink-500">라이트 · 다크 · 시스템 설정 따르기</p>
             </div>
           </div>
-          <button id="darkModeToggleBtn" type="button" role="switch" aria-checked="false" class="relative w-12 h-7 rounded-full bg-ink-200 transition-colors p-0.5 shrink-0">
-            <span id="darkModeKnob" class="block w-6 h-6 rounded-full bg-white shadow-sm transition-transform translate-x-0"></span>
-          </button>
+          <div id="themeModeGroup" class="flex bg-ink-100 p-1 rounded-xl gap-0.5 shrink-0">
+            <button type="button" data-theme-mode="light" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition">라이트</button>
+            <button type="button" data-theme-mode="dark" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition">다크</button>
+            <button type="button" data-theme-mode="system" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition">시스템</button>
+          </div>
         </div>
 
         <!-- Child Profiles Management -->
@@ -708,7 +732,7 @@
         { id: 'violet', bg: '#7C3AED', light: '#EDE9FE' },
         { id: 'teal', bg: '#0D9488', light: '#CCFBF1' },
       ];
-      const AVATAR_EMOJIS = ['👦', '👧', '🧒', '👶', '🐻', '🐰', '🦊', '🐱', '🐶', '🐼', '🦁', '🐯', '🐸', '🐧', '🦄', '🦖', '🐳', '🐥', '🦋', '🌟', '🚀', '⚽', '🎨', '📚'];
+      const AVATAR_EMOJIS = ['👦', '👧', '🧒', '👶', '🐻', '🐰', '🦊', '🐱', '🐶', '🐼', '🦁', '🐯', '🐸', '🐧', '🦄', '🦖', '🐳', '🐥', '🦋', '🌟', '🚀', '⚽', '🎨', '📚', '🐨', '🐹', '🐵', '🦉', '🐢', '🐬', '🦕', '🐝', '🐞', '🌈', '⭐', '⚡', '🎸', '🏀', '⚾', '🎮', '🧩', '🚲', '✈️', '👑', '🍀', '🍎', '🍓', '🍩'];
 
       function todayISO() {
         const d = new Date();
@@ -1047,6 +1071,7 @@
           if (!_suppressCloudPush) state.updatedAt = Date.now();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           if (!_suppressCloudPush) scheduleCloudSyncPush();
+          if (_badgeAlertReady && typeof checkNewlyEarnedBadges === 'function') checkNewlyEarnedBadges(state.activeChildId);
         } catch (e) {}
       }
 
@@ -1146,8 +1171,9 @@
           if (AC) {
             if (!_scanAudioCtx) _scanAudioCtx = new AC();
             if (_scanAudioCtx.state === 'suspended') _scanAudioCtx.resume().catch(() => {});
-            // Play 1-sample silent buffer inside user gesture to fully unlock iOS Web Audio
+            // Play zero-amplitude silent buffer inside user gesture to unlock iOS Web Audio silently
             const buf = _scanAudioCtx.createBuffer(1, 1, 22050);
+            buf.getChannelData(0)[0] = 0;
             const src = _scanAudioCtx.createBufferSource();
             src.buffer = buf;
             src.connect(_scanAudioCtx.destination);
@@ -1161,14 +1187,24 @@
             _beepAudioEl.preload = 'auto';
             _beepAudioEl.volume = 1.0;
           }
+          _beepAudioEl.muted = true;
           const p = _beepAudioEl.play();
-          if (p && p.then) { p.then(() => { _beepAudioEl.pause(); _beepAudioEl.currentTime = 0; }).catch(() => {}); }
+          if (p && p.then) {
+            p.then(() => {
+              _beepAudioEl.pause();
+              _beepAudioEl.currentTime = 0;
+              _beepAudioEl.muted = false;
+            }).catch(() => { _beepAudioEl.muted = false; });
+          } else {
+            _beepAudioEl.muted = false;
+          }
         } catch (e) {}
       }
       function playScanBeep() {
         _ensurePlaybackSession();
         try {
           if (_beepAudioEl) {
+            _beepAudioEl.muted = false;
             _beepAudioEl.currentTime = 0;
             _beepAudioEl.volume = 1.0;
             _beepAudioEl.play().catch(() => {});
@@ -1228,6 +1264,8 @@
       let recSearchQuery = '';
       let recBestLimit = 60;
       let recEngLimit = 60;
+      let recBestSort = 'default';
+      let recEngSort = 'default';
       let recReadFilter = 'all'; // 'all' | 'unread' | 'read'
       const BOOK_COVERS = window.__BOOK_COVERS__ || { t2h: {}, imgs: {} };
 
@@ -1784,11 +1822,74 @@
         el._t = setTimeout(() => el.classList.add('hidden'), 2200);
       }
 
+      function playCelebrateSound() {
+        _ensurePlaybackSession();
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!_scanAudioCtx) _scanAudioCtx = new AC();
+          if (_scanAudioCtx.state === 'suspended') _scanAudioCtx.resume().catch(() => {});
+          const now = _scanAudioCtx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, i) => {
+            const osc = _scanAudioCtx.createOscillator();
+            const gain = _scanAudioCtx.createGain();
+            osc.type = 'triangle';
+            const t = now + i * 0.085;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.28, t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+            osc.connect(gain);
+            gain.connect(_scanAudioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.34);
+          });
+        } catch (e) {}
+      }
+
       function celebrate() {
+        playCelebrateSound();
         if (typeof confetti === 'function') {
           try {
-            confetti({ particleCount: 70, spread: 60, origin: { y: 0.72 }, colors: ['#2E7D5B', '#FBBF24', '#F26457', '#38BDF8'] });
+            confetti({ particleCount: 80, spread: 65, origin: { y: 0.72 }, colors: ['#2E7D5B', '#FBBF24', '#F26457', '#38BDF8'] });
           } catch (e) {}
+        }
+      }
+
+      var _badgeAlertReady = false;
+      function checkNewlyEarnedBadges(childId = state.activeChildId) {
+        if (!state || !childId) return;
+        if (!state.unlockedBadgeIds) state.unlockedBadgeIds = {};
+        const badges = getBadges(childId);
+        const nowEarned = badges.filter(b => b.cur >= b.target);
+        const prevIds = Array.isArray(state.unlockedBadgeIds[childId]) ? state.unlockedBadgeIds[childId] : null;
+        if (!prevIds) {
+          state.unlockedBadgeIds[childId] = nowEarned.map(b => b.id);
+          return;
+        }
+        if (!_badgeAlertReady) return;
+        const prevSet = new Set(prevIds);
+        const newly = nowEarned.filter(b => !prevSet.has(b.id));
+        if (newly.length > 0) {
+          state.unlockedBadgeIds[childId] = Array.from(new Set([...prevIds, ...newly.map(b => b.id)]));
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          const first = newly[0];
+          celebrate();
+          setTimeout(() => {
+            openModal(`
+              <div class="p-6 text-center space-y-4">
+                <div class="text-5xl animate-bounce">${first.icon || '🏅'}</div>
+                <div>
+                  <p class="text-xs font-bold text-amberwarm-600">새 배지 획득!</p>
+                  <h3 class="text-xl font-extrabold text-ink-900 mt-1">${escapeHtml(first.name || first.title || '축하해요!')}</h3>
+                  ${newly.length > 1 ? `<p class="text-xs text-ink-500 mt-1">외 ${newly.length - 1}개의 배지도 함께 획득했어요!</p>` : ''}
+                </div>
+                <p class="text-xs text-ink-600 leading-relaxed">${escapeHtml(first.desc || '꾸준한 독서로 멋진 배지를 얻었어요!')}</p>
+                <button type="button" data-close-modal class="w-full py-3 rounded-2xl bg-forest-500 text-white font-bold text-sm">신난다! 확인</button>
+              </div>
+            `);
+          }, 260);
         }
       }
 
@@ -1950,21 +2051,41 @@
         return `${koreanSchoolAge}세`;
       }
 
+      function _getThemeMode() {
+        const m = state && state.settings && state.settings.themeMode;
+        if (m === 'light' || m === 'dark' || m === 'system') return m;
+        return (state && state.settings && state.settings.darkMode) ? 'dark' : 'system';
+      }
       function applyTheme() {
-        const isDark = !!(state.settings && state.settings.darkMode);
+        const mode = _getThemeMode();
+        const sysDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        const isDark = mode === 'dark' || (mode === 'system' && sysDark);
         document.documentElement.classList.toggle('dark', isDark);
-        const btn = document.getElementById('darkModeToggleBtn');
-        const knob = document.getElementById('darkModeKnob');
+        document.querySelectorAll('[data-theme-mode]').forEach(btn => {
+          const act = btn.dataset.themeMode === mode;
+          btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${act ? 'bg-paper text-forest-700 shadow-sm' : 'text-ink-500'}`;
+        });
         const icon = document.getElementById('darkModeIcon');
-        if (btn && knob) {
-          btn.setAttribute('aria-checked', isDark ? 'true' : 'false');
-          btn.className = `relative w-12 h-7 rounded-full transition-colors p-0.5 shrink-0 ${isDark ? 'bg-forest-500' : 'bg-ink-200'}`;
-          knob.className = `block w-6 h-6 rounded-full bg-white shadow-sm transition-transform ${isDark ? 'translate-x-5' : 'translate-x-0'}`;
-        }
         if (icon) {
-          icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+          icon.setAttribute('data-lucide', isDark ? 'moon' : 'sun');
+          if (window.lucide) lucide.createIcons();
         }
       }
+      if (window.matchMedia) {
+        const _mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const _onSys = () => { if (_getThemeMode() === 'system') applyTheme(); };
+        if (_mq.addEventListener) _mq.addEventListener('change', _onSys);
+      }
+      document.addEventListener('click', ev => {
+        const tBtn = ev.target.closest('[data-theme-mode]');
+        if (!tBtn) return;
+        if (!state.settings) state.settings = {};
+        const mode = tBtn.dataset.themeMode;
+        state.settings.themeMode = mode;
+        state.settings.darkMode = mode === 'dark';
+        saveState();
+        applyTheme();
+      });
 
       function deleteChildProfile(childId) {
         if (state.children.length <= 1) {
@@ -2511,12 +2632,20 @@
         const emojiPickerEl = document.getElementById('settingsEmojiPicker');
         if (emojiPickerEl && !emojiPickerEl.dataset.ready) {
           emojiPickerEl.dataset.ready = '1';
-          emojiPickerEl.innerHTML = AVATAR_EMOJIS.map((em, i) => `
-            <label class="cursor-pointer flex justify-center">
-              <input type="radio" name="emoji" value="${em}" ${i === 0 ? 'checked' : ''} class="peer hidden" />
-              <span class="w-10 h-10 rounded-xl flex items-center justify-center text-xl bg-ink-100 peer-checked:bg-amberwarm-100 peer-checked:ring-2 peer-checked:ring-amberwarm-400 active:scale-95 transition">${em}</span>
-            </label>
-          `).join('');
+          let showAllEmojis = false;
+          const drawEmojis = () => {
+            const list = showAllEmojis ? AVATAR_EMOJIS : AVATAR_EMOJIS.slice(0, 12);
+            emojiPickerEl.innerHTML = list.map((em, i) => `
+              <label class="cursor-pointer flex justify-center">
+                <input type="radio" name="emoji" value="${em}" ${i === 0 ? 'checked' : ''} class="peer hidden" />
+                <span class="w-10 h-10 rounded-xl flex items-center justify-center text-xl bg-ink-100 peer-checked:bg-amberwarm-100 peer-checked:ring-2 peer-checked:ring-amberwarm-400 active:scale-95 transition">${em}</span>
+              </label>
+            `).join('') + `
+              <button type="button" id="toggleMoreEmojisBtn" class="col-span-6 mt-1 py-1.5 rounded-xl bg-ink-100 text-ink-600 text-[11px] font-bold active:scale-[0.99] transition">${showAllEmojis ? '간단히 보기' : '아이콘 더보기 (' + AVATAR_EMOJIS.length + '개)'}</button>`;
+            const tBtn = document.getElementById('toggleMoreEmojisBtn');
+            if (tBtn) tBtn.addEventListener('click', () => { showAllEmojis = !showAllEmojis; drawEmojis(); });
+          };
+          drawEmojis();
         }
 
         const listEl = document.getElementById('settingsChildrenList');
@@ -2829,7 +2958,7 @@
         // Filter books
         const q = bookSearchQuery.trim().toLowerCase();
         const filtered = books.filter(b => {
-          if (bookPeriodFilter !== 'all') {
+          if (!q && bookPeriodFilter !== 'all') {
             const dFallback = b.completedAt || b.startedAt || '';
             const matchFallback = (!pStart || dFallback >= pStart) && (!pEnd || dFallback <= pEnd) && !!dFallback;
             if (!inPeriodBookIds.has(b.id) && !matchFallback) return false;
@@ -3323,11 +3452,14 @@
             const q = recSearchQuery.trim().toLowerCase();
             const searchFiltered = allBest.filter(bk => !q || bk.t.toLowerCase().includes(q) || bk.c.toLowerCase().includes(q) || bk.l.toLowerCase().includes(q));
             const readCnt = searchFiltered.filter(b => isRecRead(b.t)).length;
-            const filtered = searchFiltered.filter(passesReadFilter);
+            const filtered = searchFiltered.filter(passesReadFilter).slice();
+            if (recBestSort === 'alpha') {
+              filtered.sort((a, b) => String(a.t || '').localeCompare(String(b.t || ''), 'ko'));
+            }
             const shown = filtered.slice(0, recBestLimit);
 
             progressEl.textContent = `${readCnt} / ${searchFiltered.length}권 읽음`;
-            document.getElementById('recCountPill').textContent = `${filtered.length}권`;
+            document.getElementById('recCountPill').innerHTML = `${filtered.length}권 <button type="button" data-toggle-best-sort class="ml-1.5 px-1.5 py-0.5 rounded bg-paper border border-forest-200 text-[10px] font-bold text-forest-700">${recBestSort === 'alpha' ? '가나다순' : '리뷰순'}</button>`;
             document.getElementById('recSubtitle').textContent = `${recGrade} 한글책 베스트 추천 목록`;
 
             if (filtered.length === 0) {
@@ -3380,11 +3512,14 @@
             return true;
           });
           const readCnt = baseFiltered.filter(b => isRecRead(b.t)).length;
-          const filtered = baseFiltered.filter(passesReadFilter);
+          const filtered = baseFiltered.filter(passesReadFilter).slice();
+          if (recEngSort === 'alpha') {
+            filtered.sort((a, b) => String(a.t || '').localeCompare(String(b.t || ''), 'en'));
+          }
           const shown = filtered.slice(0, recEngLimit);
 
           progressEl.textContent = `${readCnt} / ${baseFiltered.length}권 읽음`;
-          document.getElementById('recCountPill').textContent = `${filtered.length}권`;
+          document.getElementById('recCountPill').innerHTML = `${filtered.length}권 <button type="button" data-toggle-eng-sort class="ml-1.5 px-1.5 py-0.5 rounded bg-paper border border-forest-200 text-[10px] font-bold text-forest-700">${recEngSort === 'alpha' ? '알파벳순' : '리뷰순'}</button>`;
           document.getElementById('recSubtitle').textContent = `영어책 베스트 · ${recEngCat}${recEngLevel !== '전체' ? ` (${recEngLevel})` : ''}`;
 
           if (filtered.length === 0) {
@@ -4003,7 +4138,11 @@
             window._keepBookFormOpen = false;
             renderAll();
             openBookFormModal(null);
-            showToast('책장에 저장했어요! 다음 책을 등록해 주세요.');
+            setTimeout(() => {
+              const _sBtn = document.getElementById('bookFormTitleScanBtn');
+              if (_sBtn) _sBtn.click();
+            }, 180);
+            showToast('책장에 저장했어요! 다음 책 바코드를 스캔해 주세요.');
           } else {
             closeModal();
             renderAll();
@@ -4725,8 +4864,8 @@
           </div>
           <div class="p-6 space-y-5 text-center">
             <p class="text-3xl font-extrabold text-forest-600"><span id="goalValText">${child.monthlyGoal}</span>권</p>
-            <input id="goalRange" type="range" min="1" max="50" value="${child.monthlyGoal}" class="w-full" />
-            <div class="flex justify-between text-[11px] text-ink-400"><span>1권</span><span>25권</span><span>50권</span></div>
+            <input id="goalRange" type="range" min="1" max="100" value="${Math.min(100, child.monthlyGoal || 25)}" class="w-full" />
+            <div class="flex justify-between text-[11px] text-ink-400"><span>1권</span><span>50권</span><span>100권</span></div>
             <button type="button" id="saveGoalBtn" class="w-full py-3 rounded-2xl bg-forest-500 text-white text-sm font-bold">목표 저장</button>
           </div>
         `);
@@ -5336,6 +5475,104 @@
         recEngLimit = 60;
         renderRecommend();
       });
+      document.addEventListener('click', ev => {
+        if (ev.target.closest('[data-toggle-best-sort]')) {
+          ev.stopPropagation();
+          recBestSort = recBestSort === 'alpha' ? 'default' : 'alpha';
+          renderRecommend();
+        } else if (ev.target.closest('[data-toggle-eng-sort]')) {
+          ev.stopPropagation();
+          recEngSort = recEngSort === 'alpha' ? 'default' : 'alpha';
+          renderRecommend();
+        }
+      });
+
+      const _recGlobalInp = document.getElementById('recGlobalSearchInput');
+      const _recGlobalRes = document.getElementById('recGlobalSearchResults');
+      if (_recGlobalInp && _recGlobalRes) {
+        _recGlobalInp.addEventListener('input', () => {
+          const q = String(_recGlobalInp.value || '').trim().toLowerCase();
+          if (!q) {
+            _recGlobalRes.classList.add('hidden');
+            _recGlobalRes.innerHTML = '';
+            return;
+          }
+          const hits = [];
+          const seen = new Set();
+          const kp = REC_DATA.koreanPlans || {};
+          for (const grade of Object.keys(kp)) {
+            const plans = kp[grade] || {};
+            for (const plan of Object.keys(plans)) {
+              const months = plans[plan] || {};
+              for (const m of Object.keys(months)) {
+                const weeks = months[m] || {};
+                for (const w of Object.keys(weeks)) {
+                  for (const bk of (weeks[w] || [])) {
+                    const t = String(bk.t || '');
+                    const c = String(bk.c || '');
+                    const l = String(bk.l || '');
+                    if (t.toLowerCase().includes(q) || c.toLowerCase().includes(q) || l.toLowerCase().includes(q)) {
+                      const loc = `${grade} · ${plan} · ${m}월 ${w}주차`;
+                      const sk = `kp|${t}|${loc}`;
+                      if (!seen.has(sk)) { seen.add(sk); hits.push({ t, c, l, loc, a: bk.a || '' }); }
+                    }
+                  }
+                }
+              }
+            }
+          }
+          const kb = REC_DATA.koreanBest || {};
+          for (const grade of Object.keys(kb)) {
+            for (const bk of (kb[grade] || [])) {
+              const t = String(bk.t || '');
+              const c = String(bk.c || '');
+              const l = String(bk.l || '');
+              if (t.toLowerCase().includes(q) || c.toLowerCase().includes(q) || l.toLowerCase().includes(q)) {
+                const loc = `${grade} · 학년별`;
+                const sk = `kb|${t}|${loc}`;
+                if (!seen.has(sk)) { seen.add(sk); hits.push({ t, c, l, loc, a: bk.a || '' }); }
+              }
+            }
+          }
+          const eb = REC_DATA.englishBest || {};
+          for (const cat of Object.keys(eb)) {
+            for (const bk of (eb[cat] || [])) {
+              const t = String(bk.t || '');
+              const c = String(bk.c || '');
+              const l = String(bk.l || '');
+              const a = String(bk.a || '');
+              if (t.toLowerCase().includes(q) || c.toLowerCase().includes(q) || l.toLowerCase().includes(q) || a.toLowerCase().includes(q)) {
+                const loc = `영어책 · ${cat}${l ? ' (' + l + ')' : ''}`;
+                const sk = `eb|${t}|${loc}`;
+                if (!seen.has(sk)) { seen.add(sk); hits.push({ t, c, l, loc, a }); }
+              }
+            }
+          }
+          _recGlobalRes.classList.remove('hidden');
+          if (hits.length === 0) {
+            _recGlobalRes.innerHTML = `<div class="bg-paper rounded-2xl p-4 text-center text-xs text-ink-400 border border-ink-100">‘${escapeHtml(_recGlobalInp.value)}’에 해당하는 추천도서가 없어요.</div>`;
+            return;
+          }
+          _recGlobalRes.innerHTML = `
+            <div class="bg-paper rounded-2xl p-3 border border-forest-200/80 shadow-card space-y-2">
+              <p class="text-[11px] font-bold text-forest-700">전체 추천도서 검색 결과 ${hits.length}건${hits.length > 40 ? ' (상위 40건 표시)' : ''}</p>
+              <div class="space-y-1.5 max-h-[300px] overflow-y-auto">
+                ${hits.slice(0, 40).map(h => `
+                  <button type="button" data-open-rec-detail="${escapeHtml(h.t)}" data-rec-detail-cat="${escapeHtml(h.c)}" data-rec-detail-level="${escapeHtml(h.l)}" class="w-full text-left flex items-center gap-2.5 p-2 rounded-xl bg-cream border border-ink-100 active:scale-[0.99] transition">
+                    ${renderCoverThumb(h.t, 'w-9 h-12', h.a)}
+                    <div class="min-w-0 flex-1">
+                      <p class="text-xs font-bold text-ink-900 truncate">${escapeHtml(h.t)}</p>
+                      <p class="text-[10px] font-semibold text-forest-700 mt-0.5 truncate">${escapeHtml(h.loc)}</p>
+                      ${h.c ? `<p class="text-[10px] text-ink-400 truncate">${escapeHtml(h.c)}</p>` : ''}
+                    </div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>`;
+          if (window.lucide) lucide.createIcons();
+        });
+      }
+
       document.getElementById('bookSearchInput').addEventListener('input', e => {
         bookSearchQuery = e.target.value;
         renderBooks();
@@ -5352,6 +5589,8 @@
 
       // Initial render
       renderAll();
+      checkNewlyEarnedBadges(state.activeChildId);
+      _badgeAlertReady = true;
       setTimeout(() => pullCloudSync(true), 400);
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') pullCloudSync(false);
