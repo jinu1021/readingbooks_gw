@@ -1079,45 +1079,68 @@
         _beepWavUrl = URL.createObjectURL(blob);
         return _beepWavUrl;
       }
+      function _ensurePlaybackSession() {
+        try {
+          if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+            navigator.audioSession.type = 'playback';
+          }
+        } catch (e) {}
+      }
       function unlockScanAudio() {
+        _ensurePlaybackSession();
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            if (!_scanAudioCtx) _scanAudioCtx = new AC();
+            if (_scanAudioCtx.state === 'suspended') _scanAudioCtx.resume().catch(() => {});
+            // Play 1-sample silent buffer inside user gesture to fully unlock iOS Web Audio
+            const buf = _scanAudioCtx.createBuffer(1, 1, 22050);
+            const src = _scanAudioCtx.createBufferSource();
+            src.buffer = buf;
+            src.connect(_scanAudioCtx.destination);
+            src.start(0);
+          }
+        } catch (e) {}
         try {
           if (!_beepAudioEl) {
             _beepAudioEl = new Audio(_buildBeepWavUrl());
+            _beepAudioEl.setAttribute('playsinline', '');
             _beepAudioEl.preload = 'auto';
             _beepAudioEl.volume = 1.0;
           }
           const p = _beepAudioEl.play();
           if (p && p.then) { p.then(() => { _beepAudioEl.pause(); _beepAudioEl.currentTime = 0; }).catch(() => {}); }
         } catch (e) {}
-        try {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-          if (!_scanAudioCtx) _scanAudioCtx = new AC();
-          if (_scanAudioCtx.state === 'suspended') _scanAudioCtx.resume();
-        } catch (e) {}
       }
       function playScanBeep() {
+        _ensurePlaybackSession();
         try {
           if (_beepAudioEl) {
             _beepAudioEl.currentTime = 0;
+            _beepAudioEl.volume = 1.0;
             _beepAudioEl.play().catch(() => {});
           }
         } catch (e) {}
         try {
-          if (_scanAudioCtx && _scanAudioCtx.state === 'running') {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            if (!_scanAudioCtx) _scanAudioCtx = new AC();
+            if (_scanAudioCtx.state === 'suspended') _scanAudioCtx.resume().catch(() => {});
+            const now = _scanAudioCtx.currentTime;
             const osc = _scanAudioCtx.createOscillator();
             const gain = _scanAudioCtx.createGain();
             osc.type = 'square';
-            osc.frequency.setValueAtTime(2040, _scanAudioCtx.currentTime);
-            gain.gain.setValueAtTime(0.001, _scanAudioCtx.currentTime);
-            gain.gain.linearRampToValueAtTime(0.28, _scanAudioCtx.currentTime + 0.008);
-            gain.gain.exponentialRampToValueAtTime(0.001, _scanAudioCtx.currentTime + 0.11);
+            osc.frequency.setValueAtTime(2400, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.45, now + 0.006);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
             osc.connect(gain);
             gain.connect(_scanAudioCtx.destination);
-            osc.start();
-            osc.stop(_scanAudioCtx.currentTime + 0.12);
+            osc.start(now);
+            osc.stop(now + 0.15);
           }
         } catch (e) {}
+        try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
         try { if (navigator.vibrate) navigator.vibrate(70); } catch (e) {}
       }
       let bookSearchQuery = '';
@@ -3933,6 +3956,7 @@
               <div class="min-w-0 flex-1">
                 <h3 class="text-lg font-extrabold text-ink-900 leading-snug">${escapeHtml(b.title)}</h3>
                 <p class="text-xs text-ink-500 mt-0.5">${escapeHtml(b.author || '작가 미상')}</p>
+                <p id="detailBookPagesMeta" class="text-xs font-bold text-ink-700 mt-1">총 ${Number(b.totalPages) > 0 ? Number(b.totalPages).toLocaleString() + '쪽' : '쪽수 정보 없음'}</p>
                 <div class="flex items-center gap-1 mt-2">
                   ${[1,2,3,4,5].map(r => `
                     <button type="button" data-set-rating="${r}" class="text-lg leading-none ${r <= b.rating ? 'text-amberwarm-400' : 'text-ink-200'}">★</button>
@@ -4920,6 +4944,12 @@
             if (found.author) rows.push(`<p><span class="text-ink-400 font-semibold mr-1.5">저자</span><strong class="text-ink-800">${escapeHtml(found.author)}</strong></p>`);
             if (found.publisher) rows.push(`<p><span class="text-ink-400 font-semibold mr-1.5">출판사</span>${escapeHtml(found.publisher)}</p>`);
             if (found.pages > 0) rows.push(`<p><span class="text-ink-400 font-semibold mr-1.5">쪽수</span>${found.pages.toLocaleString()}쪽</p>`);
+            const _localRecBk = (state.books || []).find(x => normTitleStrict(x.title) === normTitleStrict(title) && Number(x.totalPages) > 0);
+            const _recPages = Number(found.pages) || (_localRecBk ? Number(_localRecBk.totalPages) : 0);
+            const _hasPagesRow = rows.some(r => r.includes('>쪽수<'));
+            if (!_hasPagesRow) {
+              rows.push(`<p><span class="text-ink-400 font-semibold mr-1.5">쪽수</span>${_recPages > 0 ? _recPages.toLocaleString() + '쪽' : '정보 없음'}</p>`);
+            }
             if (found.publishedDate) rows.push(`<p><span class="text-ink-400 font-semibold mr-1.5">발행년월</span>${escapeHtml(found.publishedDate)}</p>`);
             metaEl.innerHTML = rows.length ? rows.join('') : '<p class="text-ink-400">등록된 상세 항목이 없습니다.</p>';
           }
