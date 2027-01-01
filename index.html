@@ -1037,10 +1037,69 @@
         return createSampleState();
       }
 
+      var _syncPushTimer = null;
+      var _syncPullInFlight = false;
+      var _suppressCloudPush = false;
+      var _SYNC_ENDPOINT = 'https://gw-book-api.jinu1021.workers.dev/sync';
+
       function saveState() {
         try {
+          if (!_suppressCloudPush) state.updatedAt = Date.now();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (!_suppressCloudPush) scheduleCloudSyncPush();
         } catch (e) {}
+      }
+
+      function scheduleCloudSyncPush() {
+        if (_syncPushTimer) clearTimeout(_syncPushTimer);
+        _syncPushTimer = setTimeout(async () => {
+          try {
+            const payload = { updatedAt: Number(state.updatedAt) || Date.now(), state };
+            await fetch(_SYNC_ENDPOINT, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+          } catch (e) {}
+        }, 1200);
+      }
+
+      async function pullCloudSync(isInitial = false) {
+        if (_syncPullInFlight) return;
+        _syncPullInFlight = true;
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 6000);
+          const res = await fetch(_SYNC_ENDPOINT, { signal: ctrl.signal, cache: 'no-store' });
+          clearTimeout(timer);
+          if (!res.ok) return;
+          const data = await res.json().catch(() => null);
+          if (!data || !data.ok) return;
+          if (data.empty || !data.state) {
+            // If cloud is empty and local has user-modified state, push once to seed cloud
+            if (isInitial && state && Number(state.updatedAt) > 0) {
+              scheduleCloudSyncPush();
+            }
+            return;
+          }
+          const remoteTs = Number(data.updatedAt) || 0;
+          const localTs = Number(state && state.updatedAt) || 0;
+          if (remoteTs > localTs && Array.isArray(data.state.books) && Array.isArray(data.state.children)) {
+            _suppressCloudPush = true;
+            state = data.state;
+            state.updatedAt = remoteTs;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            _suppressCloudPush = false;
+            if (typeof renderAll === 'function') renderAll();
+            if (!isInitial && typeof showToast === 'function') {
+              showToast('다른 기기에서 업데이트된 기록을 불러왔어요!');
+            }
+          }
+        } catch (e) {}
+        finally {
+          _suppressCloudPush = false;
+          _syncPullInFlight = false;
+        }
       }
 
       let state = loadState();
@@ -5293,6 +5352,10 @@
 
       // Initial render
       renderAll();
+      setTimeout(() => pullCloudSync(true), 400);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') pullCloudSync(false);
+      });
     })();
   </script>
 </body>
