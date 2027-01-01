@@ -3114,16 +3114,179 @@
       }
 
       // Modal: Add/Edit Book
+      function inferBookCategoryFromMeta(title, rawCats = '') {
+        const t = String(title || '');
+        const c = String(rawCats || '');
+        if (!/[가-힣]/.test(t) && /[A-Za-z]{2,}/.test(t)) return '영어책';
+        if (/(만화|코믹|퀴즈|학습만화)/.test(t + ' ' + c)) return '학습만화';
+        if (/(과학|수학|우주|공룡|자연|생물|역사|지리|사회|경제|원리|실험|인체|백과|지식)/.test(t + ' ' + c)) return '과학/지식';
+        if (/(소설|동화|문학|장편|추리|판타지|어린이문학|fiction)/i.test(t + ' ' + c)) return '동화/소설';
+        return '그림책';
+      }
+
+      async function _fetchWithTimeout(url, ms = 5500) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), ms);
+        try {
+          const res = await fetch(url, { signal: ctrl.signal });
+          clearTimeout(timer);
+          return res;
+        } catch (e) {
+          clearTimeout(timer);
+          throw e;
+        }
+      }
+
+      function _parseKyoboHtml(html) {
+        try {
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          // Try JSON-LD Book schema first
+          const ldScripts = doc.querySelectorAll('script[type="application/ld+json"]');
+          for (const sc of ldScripts) {
+            try {
+              const raw = JSON.parse(sc.textContent || '{}');
+              const items = Array.isArray(raw) ? raw : [raw];
+              for (const obj of items) {
+                if (obj && (obj['@type'] === 'Book' || obj['@type'] === 'Product') && obj.name) {
+                  const auth = obj.author ? (Array.isArray(obj.author) ? obj.author.map(a => a.name || a).join(', ') : (obj.author.name || obj.author)) : '';
+                  const pub = obj.publisher ? (obj.publisher.name || obj.publisher) : '';
+                  const img = Array.isArray(obj.image) ? obj.image[0] : (obj.image || '');
+                  const title = String(obj.name || '').trim();
+                  const desc = String(obj.description || '').replace(/<[^>]+>/g, '').trim();
+                  const pages = Number(obj.numberOfPages) || 0;
+                  const pubDate = String(obj.datePublished || '').trim();
+                  if (title) {
+                    return {
+                      source: '교보문고',
+                      title,
+                      author: String(auth || '').trim(),
+                      publisher: String(pub || '').trim(),
+                      publishedDate: pubDate,
+                      pages,
+                      summary: desc,
+                      coverUrl: String(img || '').replace(/^http:/, 'https:'),
+                      category: inferBookCategoryFromMeta(title, String(obj.genre || '')),
+                    };
+                  }
+                }
+              }
+            } catch (e) {}
+          }
+          // OpenGraph fallback on product page
+          const ogTitle = (doc.querySelector('meta[property="og:title"]')?.getAttribute('content') || '').replace(/\s*[|-]\s*교보문고.*$/, '').trim();
+          const ogImg = doc.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
+          const ogDesc = doc.querySelector('meta[property="og:description"]')?.getAttribute('content') || '';
+          if (ogTitle && !ogTitle.includes('검색')) {
+            const pageMatch = html.match(/(\d{2,4})\s*쪽/);
+            const dateMatch = html.match(/(20\d{2}|19\d{2})년\s*(\d{1,2})월/);
+            return {
+              source: '교보문고',
+              title: ogTitle,
+              author: '',
+              publisher: '',
+              publishedDate: dateMatch ? `${dateMatch[1]}-${String(dateMatch[2]).padStart(2, '0')}` : '',
+              pages: pageMatch ? Number(pageMatch[1]) : 0,
+              summary: ogDesc.trim(),
+              coverUrl: ogImg.replace(/^http:/, 'https:'),
+              category: inferBookCategoryFromMeta(ogTitle, ogDesc),
+            };
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      async function fetchKyobobookInfo(queryOrIsbn) {
+        const q = String(queryOrIsbn || '').trim();
+        if (!q) return null;
+        const cleanIsbn = cleanIsbnInput(q);
+        const isIsbn = isLikelyIsbn(cleanIsbn);
+
+        // 1) Try Kyobobook search -> product detail via public CORS proxies
+        const proxies = [
+          (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+          (u) => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+        ];
+        const searchUrl = `https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(isIsbn ? cleanIsbn : q)}`;
+        for (const wrap of proxies) {
+          try {
+            const sr = await _fetchWithTimeout(wrap(searchUrl), 5000);
+            if (!sr.ok) continue;
+            const sHtml = await sr.text();
+            const mDetail = sHtml.match(/https?:\/\/product\.kyobobook\.co\.kr\/detail\/(S\d+)/i);
+            if (mDetail && mDetail[1]) {
+              const detailUrl = `https://product.kyobobook.co.kr/detail/${mDetail[1]}`;
+              const dr = await _fetchWithTimeout(wrap(detailUrl), 5000);
+              if (dr.ok) {
+                const dHtml = await dr.text();
+                const parsed = _parseKyoboHtml(dHtml);
+                if (parsed && parsed.title) return parsed;
+              }
+            }
+          } catch (e) {}
+        }
+
+        // 2) Fallback: Google Books API (100% CORS-enabled)
+        try {
+          const gUrl = isIsbn
+            ? `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(cleanIsbn)}&maxResults=1`
+            : `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=1`;
+          const gr = await _fetchWithTimeout(gUrl, 5000);
+          const gData = await gr.json();
+          const info = gData && gData.items && gData.items[0] && gData.items[0].volumeInfo;
+          if (info && info.title) {
+            const cats = Array.isArray(info.categories) ? info.categories.join(', ') : '';
+            return {
+              source: 'Google Books',
+              title: String(info.title || ''),
+              author: Array.isArray(info.authors) ? info.authors.join(', ') : '',
+              publisher: String(info.publisher || ''),
+              publishedDate: String(info.publishedDate || ''),
+              pages: Number(info.pageCount) || 0,
+              summary: String(info.description || '').replace(/<[^>]+>/g, '').trim(),
+              coverUrl: (info.imageLinks && (info.imageLinks.thumbnail || info.imageLinks.smallThumbnail) || '').replace(/^http:/, 'https:'),
+              category: inferBookCategoryFromMeta(info.title, cats),
+            };
+          }
+        } catch (e) {}
+
+        // 3) Fallback: Open Library API (ISBN only)
+        if (isIsbn) {
+          try {
+            const olUrl = `https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(cleanIsbn)}&format=json&jscmd=data`;
+            const or = await _fetchWithTimeout(olUrl, 5000);
+            const oData = await or.json();
+            const ol = oData && oData[`ISBN:${cleanIsbn}`];
+            if (ol && ol.title) {
+              const title = String(ol.title || '');
+              return {
+                source: 'Open Library',
+                title,
+                author: Array.isArray(ol.authors) ? ol.authors.map(a => a.name).join(', ') : '',
+                publisher: Array.isArray(ol.publishers) && ol.publishers[0] ? String(ol.publishers[0].name || '') : '',
+                publishedDate: String(ol.publish_date || ''),
+                pages: Number(ol.number_of_pages) || 0,
+                summary: String(ol.notes || (ol.excerpts && ol.excerpts[0] ? ol.excerpts[0].text : '') || '').trim(),
+                coverUrl: (ol.cover && (ol.cover.medium || ol.cover.small) || ''),
+                category: inferBookCategoryFromMeta(title, ''),
+              };
+            }
+          } catch (e) {}
+        }
+        return null;
+      }
+
       function openBookFormModal(existingBook = null, prefill = null) {
         const isEdit = !!existingBook;
         const b = existingBook || {
           title: (prefill && prefill.title) || '',
           author: (prefill && prefill.author) || '',
           isbn: (prefill && prefill.isbn) || '',
+          coverUrl: (prefill && prefill.coverUrl) || '',
+          summary: (prefill && prefill.summary) || '',
           category: '그림책', color: 'emerald',
           status: 'reading', totalPages: (prefill && prefill.totalPages) || 40,
-          currentPage: 0, rating: 5,
-          minutes: 20, startedAt: todayISO(), completedAt: ''
+          currentPage: 0, rating: 0,
+          minutes: 0, startedAt: todayISO(), completedAt: ''
         };
         openModal(`
           <div class="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
@@ -3134,25 +3297,21 @@
             <div>
               <label class="block text-xs font-bold text-ink-700 mb-1.5">책 제목 *</label>
               <div class="flex gap-1.5">
-                <input id="bookFormTitleInput" name="title" type="text" required value="${escapeHtml(b.title)}" placeholder="예: 알사탕 (또는 우측 아이콘으로 입력)" class="flex-1 min-w-0 border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400/40" />
+                <input id="bookFormTitleInput" name="title" type="text" required value="${escapeHtml(b.title)}" placeholder="책 제목 입력 또는 바코드/음성" class="flex-1 min-w-0 border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400/40" />
+                <button type="button" id="bookFormTitleScanBtn" title="바코드 스캔으로 자동 입력" aria-label="바코드 스캔" class="w-11 h-11 rounded-xl bg-forest-50 text-forest-600 border border-forest-200/80 flex items-center justify-center shrink-0 active:scale-95 transition">
+                  <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+                </button>
                 <button type="button" id="bookFormVoiceBtn" title="음성으로 책 제목 입력" aria-label="음성인식" class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center shrink-0 active:scale-95 transition">
                   <i data-lucide="mic" class="w-4 h-4"></i>
-                </button>
-                <button type="button" id="bookFormTitleScanBtn" title="바코드 스캔으로 자동 등록" aria-label="바코드 스캔" class="w-11 h-11 rounded-xl bg-forest-50 text-forest-600 border border-forest-200/80 flex items-center justify-center shrink-0 active:scale-95 transition">
-                  <i data-lucide="scan-barcode" class="w-4 h-4"></i>
                 </button>
               </div>
               <p id="bookFormVoiceStatus" class="hidden text-[11px] font-semibold text-sky-600 mt-1"></p>
               <input id="bookFormCoverUrlInput" name="coverUrl" type="hidden" value="${escapeHtml(b.coverUrl || '')}" />
             </div>
+
             <div>
               <label class="block text-xs font-bold text-ink-700 mb-1.5">ISBN (선택)</label>
-              <div class="flex gap-2">
-                <input id="bookFormIsbnInput" name="isbn" type="text" value="${escapeHtml(b.isbn || '')}" placeholder="예: 9788936434120" class="flex-1 min-w-0 border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400/40" />
-                <button type="button" id="bookFormScanBtn" title="바코드 스캔" aria-label="바코드 스캔" class="px-3 rounded-xl bg-forest-50 text-forest-600 border border-forest-200 flex items-center gap-1.5 text-xs font-bold shrink-0 active:scale-95 transition">
-                  <i data-lucide="scan-barcode" class="w-4 h-4"></i>스캔
-                </button>
-              </div>
+              <input id="bookFormIsbnInput" name="isbn" type="text" value="${escapeHtml(b.isbn || '')}" placeholder="예: 9788936434120 (입력 후 엔터 시 자동 검색)" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400/40" />
               <div id="bookFormScannerBox" class="hidden mt-2 rounded-2xl bg-ink-900 text-white overflow-hidden relative">
                 <div class="relative aspect-[16/9] w-full bg-black flex items-center justify-center">
                   <video id="bookFormBarcodeVideo" playsinline webkit-playsinline muted autoplay class="w-full h-full object-cover"></video>
@@ -3171,6 +3330,15 @@
               </div>
               <div id="bookFormScanNotice" class="hidden mt-2 rounded-xl bg-amberwarm-50 border border-amberwarm-200 px-3 py-2 text-[11px] text-amberwarm-800 leading-snug"></div>
             </div>
+
+            <div id="bookFormCoverPreviewWrap" class="${b.coverUrl ? '' : 'hidden'} flex items-center gap-3 p-2.5 rounded-2xl bg-cream border border-ink-200/70">
+              <img id="bookFormCoverPreview" src="${escapeHtml(b.coverUrl || '')}" alt="표지 미리보기" class="w-12 h-16 object-cover rounded-lg border border-ink-200 shrink-0 bg-ink-100" />
+              <div class="min-w-0">
+                <p id="bookFormSourceBadge" class="text-[11px] font-bold text-forest-600">불러온 책 표지</p>
+                <p class="text-[10px] text-ink-500 mt-0.5">저장 시 책장 썸네일로 자동 연결돼요</p>
+              </div>
+            </div>
+
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-bold text-ink-700 mb-1.5">지은이</label>
@@ -3183,178 +3351,106 @@
                 </select>
               </div>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-ink-700 mb-1.5">상태</label>
-              <div class="grid grid-cols-3 gap-2">
-                ${[
-                  { v: 'reading', l: '읽는 중' },
-                  { v: 'completed', l: '완독!' },
-                  { v: 'wishlist', l: '읽고 싶어요' }
-                ].map(opt => `
-                  <label class="cursor-pointer">
-                    <input type="radio" name="status" value="${opt.v}" ${b.status === opt.v ? 'checked' : ''} class="peer hidden" />
-                    <span class="block text-center py-2 rounded-xl text-xs font-bold border border-ink-200 peer-checked:bg-forest-500 peer-checked:text-white peer-checked:border-forest-500 transition">${opt.l}</span>
-                  </label>
-                `).join('')}
-              </div>
-            </div>
-            <div class="grid grid-cols-3 gap-2.5">
-              <div>
-                <label class="block text-xs font-bold text-ink-700 mb-1.5">전체 쪽수</label>
-                <input name="totalPages" type="number" min="1" value="${b.totalPages || 40}" class="w-full border border-ink-200 rounded-xl px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-ink-700 mb-1.5">읽은 쪽수</label>
-                <input name="currentPage" type="number" min="0" value="${b.currentPage || 0}" class="w-full border border-ink-200 rounded-xl px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-ink-700 mb-1.5">독서 시간(분)</label>
-                <input name="minutes" type="number" min="0" value="${isEdit ? (b.minutes || 0) : 20}" class="w-full border border-ink-200 rounded-xl px-3 py-2 text-sm" />
-              </div>
-            </div>
+
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-bold text-ink-700 mb-1.5">표지 색상</label>
-                <div class="flex items-center gap-2 pt-1">
-                  ${COVER_COLORS.map(c => `
-                    <label class="cursor-pointer">
-                      <input type="radio" name="color" value="${c.id}" ${b.color === c.id ? 'checked' : ''} class="peer hidden" />
-                      <span class="block w-7 h-7 rounded-full peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-ink-800 transition" style="background:${c.bg};"></span>
-                    </label>
-                  `).join('')}
-                </div>
+                <label class="block text-xs font-bold text-ink-700 mb-1.5">전체 쪽수</label>
+                <input name="totalPages" type="number" min="1" value="${b.totalPages || 40}" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-ink-700 mb-1.5">별점</label>
-                <select name="rating" class="w-full border border-ink-200 rounded-xl px-3 py-2 text-sm bg-paper">
-                  <option value="0" ${b.rating === 0 ? 'selected' : ''}>아직 없음</option>
-                  ${[5,4,3,2,1].map(r => `<option value="${r}" ${b.rating === r ? 'selected' : ''}>${'★'.repeat(r)} (${r}점)</option>`).join('')}
+                <label class="block text-xs font-bold text-ink-700 mb-1.5">상태</label>
+                <select name="status" class="w-full border border-ink-200 rounded-xl px-3 py-2.5 text-sm bg-paper">
+                  <option value="reading" ${b.status === 'reading' ? 'selected' : ''}>읽는 중</option>
+                  <option value="completed" ${b.status === 'completed' ? 'selected' : ''}>완독!</option>
+                  <option value="wishlist" ${b.status === 'wishlist' ? 'selected' : ''}>읽고 싶어요</option>
                 </select>
               </div>
             </div>
-            ${!isEdit ? `
+
             <div>
-              <label class="block text-xs font-bold text-ink-700 mb-1.5">아이의 한마디 (선택)</label>
-              <textarea name="firstNote" rows="2" placeholder="재미있었던 장면이나 기억에 남는 말을 적어주세요." class="w-full border border-ink-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400/40"></textarea>
-            </div>` : ''}
+              <label class="block text-xs font-bold text-ink-700 mb-1.5">책 줄거리</label>
+              <textarea name="summary" rows="3" placeholder="바코드 스캔 또는 음성인식 시 교보문고 검색 기반으로 줄거리가 자동 입력됩니다." class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-forest-400/40">${escapeHtml(b.summary || '')}</textarea>
+            </div>
+
             <button type="submit" class="w-full py-3.5 rounded-2xl bg-forest-500 hover:bg-forest-600 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">
               ${isEdit ? '수정 내용 저장' : '책장에 저장하기'}
             </button>
           </form>
         `);
 
-        const bfScanBtn = document.getElementById('bookFormScanBtn');
+        const bfTitleScanBtn = document.getElementById('bookFormTitleScanBtn');
+        const bfTitleVoiceBtn = document.getElementById('bookFormVoiceBtn');
+        const bfTitleInp = document.getElementById('bookFormTitleInput');
+        const bfVoiceSt = document.getElementById('bookFormVoiceStatus');
         const bfScanBox = document.getElementById('bookFormScannerBox');
         const bfScanStop = document.getElementById('bookFormScannerStopBtn');
         const bfScanNotice = document.getElementById('bookFormScanNotice');
         const bfIsbnInput = document.getElementById('bookFormIsbnInput');
 
-        async function lookupAndFillIsbn(rawIsbn) {
-          const clean = cleanIsbnInput(rawIsbn);
-          if (!isLikelyIsbn(clean)) return;
-          const noticeEl = document.getElementById('bookFormScanNotice');
-          if (noticeEl) {
-            noticeEl.classList.remove('hidden');
-            noticeEl.textContent = `ISBN ${clean} 책 정보를 검색하고 있어요...`;
+        async function autoFillBookFromQuery(queryOrIsbn) {
+          const raw = String(queryOrIsbn || '').trim();
+          if (!raw) return;
+          if (bfScanNotice) {
+            bfScanNotice.classList.remove('hidden');
+            bfScanNotice.textContent = `교보문고 기반으로 '${raw}' 책 정보를 찾는 중이에요...`;
           }
-          let found = null;
-          // 1) Google Books API
-          try {
-            const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(clean)}`);
-            const data = await res.json();
-            const info = data && data.items && data.items[0] && data.items[0].volumeInfo;
-            if (info && info.title) {
-              found = {
-                title: String(info.title || ''),
-                author: Array.isArray(info.authors) ? info.authors.join(', ') : '',
-                publisher: String(info.publisher || ''),
-                pages: Number(info.pageCount) || 0,
-                coverUrl: (info.imageLinks && (info.imageLinks.thumbnail || info.imageLinks.smallThumbnail) || '').replace(/^http:/, 'https:'),
-                lang: String(info.language || ''),
-              };
-            }
-          } catch (e) {}
-          // 2) Open Library API fallback
-          if (!found) {
-            try {
-              const res2 = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(clean)}&format=json&jscmd=data`);
-              const data2 = await res2.json();
-              const ol = data2 && data2[`ISBN:${clean}`];
-              if (ol && ol.title) {
-                found = {
-                  title: String(ol.title || ''),
-                  author: Array.isArray(ol.authors) ? ol.authors.map(a => a.name).join(', ') : '',
-                  publisher: Array.isArray(ol.publishers) && ol.publishers[0] ? String(ol.publishers[0].name || '') : '',
-                  pages: Number(ol.number_of_pages) || 0,
-                  coverUrl: (ol.cover && (ol.cover.medium || ol.cover.small) || ''),
-                  lang: /[가-힣]/.test(ol.title) ? 'ko' : 'en',
-                };
-              }
-            } catch (e) {}
-          }
+          const found = await fetchKyobobookInfo(raw);
           if (found && found.title) {
             const formEl = document.getElementById('bookForm');
             if (formEl) {
               const tEl = formEl.querySelector('[name="title"]');
               const aEl = formEl.querySelector('[name="author"]');
+              const cEl = formEl.querySelector('[name="category"]');
               const pEl = formEl.querySelector('[name="totalPages"]');
-              const cEl = formEl.querySelector('[name="coverUrl"]');
-              const catEl = formEl.querySelector('[name="category"]');
+              const sEl = formEl.querySelector('[name="summary"]');
+              const cvEl = formEl.querySelector('[name="coverUrl"]');
               if (tEl) tEl.value = found.title;
               if (aEl && found.author) aEl.value = found.author;
+              if (cEl && found.category) cEl.value = found.category;
               if (pEl && found.pages > 0) pEl.value = String(found.pages);
-              if (cEl && found.coverUrl) cEl.value = found.coverUrl;
-              if (catEl && !/[가-힣]/.test(found.title) && /[A-Za-z]{2,}/.test(found.title)) catEl.value = '영어책';
+              if (sEl && found.summary) sEl.value = found.summary.slice(0, 600);
+              if (cvEl && found.coverUrl) {
+                cvEl.value = found.coverUrl;
+                const prevWrap = document.getElementById('bookFormCoverPreviewWrap');
+                const prevImg = document.getElementById('bookFormCoverPreview');
+                const srcBadge = document.getElementById('bookFormSourceBadge');
+                if (prevWrap && prevImg) {
+                  prevImg.src = found.coverUrl;
+                  prevWrap.classList.remove('hidden');
+                }
+                if (srcBadge) srcBadge.textContent = `${found.source}에서 불러온 표지`;
+              }
             }
-            if (noticeEl) {
-              noticeEl.classList.remove('hidden');
-              noticeEl.textContent = `자동 입력 완료: ${found.title}${found.author ? ' · ' + found.author : ''}`;
+            if (bfScanNotice) {
+              bfScanNotice.classList.remove('hidden');
+              bfScanNotice.textContent = `${found.source} 자동 입력 완료: ${found.title}${found.author ? ' · ' + found.author : ''}`;
             }
-            showToast(`웹에서 책 정보를 자동 입력했어요: ${found.title}`);
+            showToast(`${found.source}에서 책 정보를 불러왔어요!`);
           } else {
-            if (noticeEl) {
-              noticeEl.classList.remove('hidden');
-              noticeEl.textContent = `ISBN(${clean})은 입력되었지만 웹에서 책 정보를 찾지 못했어요. 제목을 직접 입력해 주세요.`;
+            if (bfScanNotice) {
+              bfScanNotice.classList.remove('hidden');
+              bfScanNotice.textContent = `'${raw}' 책 정보를 찾지 못했어요. 필요한 정보를 직접 입력해 주세요.`;
             }
           }
         }
 
-        // Wire top Title-row Voice & Scan buttons inside Add Book modal
-        const bfTitleVoiceBtn = document.getElementById('bookFormVoiceBtn');
-        const bfTitleScanBtn = document.getElementById('bookFormTitleScanBtn');
-        const bfTitleInp = document.getElementById('bookFormTitleInput');
-        const bfVoiceSt = document.getElementById('bookFormVoiceStatus');
-        if (bfTitleScanBtn && bfScanBtn) {
-          bfTitleScanBtn.addEventListener('click', () => bfScanBtn.click());
-        }
-        if (bfTitleVoiceBtn && bfTitleInp) {
-          bfTitleVoiceBtn.addEventListener('click', () => {
-            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SR) { showToast('이 브라우저에서는 음성인식을 지원하지 않아요.'); return; }
-            stopVoiceRecognition();
-            try {
-              const rec = new SR();
-              activeSpeechRec = rec;
-              rec.lang = 'ko-KR';
-              rec.interimResults = true;
-              if (bfVoiceSt) { bfVoiceSt.classList.remove('hidden'); bfVoiceSt.textContent = '듣고 있어요... 책 제목을 말씀해 주세요'; }
-              rec.onresult = (ev) => {
-                let txt = '';
-                for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
-                if (txt.trim()) {
-                  bfTitleInp.value = txt.trim();
-                  if (bfVoiceSt) bfVoiceSt.textContent = `인식됨: ${txt.trim()}`;
-                }
-              };
-              rec.onend = () => { activeSpeechRec = null; };
-              rec.onerror = () => { if (bfVoiceSt) bfVoiceSt.textContent = '음성을 인식하지 못했어요.'; activeSpeechRec = null; };
-              rec.start();
-            } catch (e) { showToast('음성인식을 시작할 수 없어요.'); }
+        if (bfIsbnInput) {
+          bfIsbnInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              autoFillBookFromQuery(bfIsbnInput.value);
+            }
+          });
+          bfIsbnInput.addEventListener('blur', () => {
+            const val = cleanIsbnInput(bfIsbnInput.value);
+            if (isLikelyIsbn(val) && (!bfTitleInp || !bfTitleInp.value.trim())) {
+              autoFillBookFromQuery(val);
+            }
           });
         }
 
-        if (bfScanBtn && bfScanBox && bfScanStop && bfScanNotice && bfIsbnInput) {
-          bfScanBtn.addEventListener('click', () => {
+        if (bfTitleScanBtn && bfScanBox && bfScanStop && bfScanNotice && bfIsbnInput) {
+          bfTitleScanBtn.addEventListener('click', () => {
             startUniversalBarcodeScan({
               videoId: 'bookFormBarcodeVideo',
               qrWrapId: 'bookFormHtml5QrWrap',
@@ -3363,7 +3459,7 @@
               onDetected: (val) => {
                 bfIsbnInput.value = val;
                 showToast(`바코드 인식 완료: ${val}`);
-                lookupAndFillIsbn(val);
+                autoFillBookFromQuery(val);
               },
             });
           });
@@ -3377,7 +3473,7 @@
                 decodeBarcodeFromFile(f, bfScanNotice, (val) => {
                   bfIsbnInput.value = val;
                   showToast(`바코드 인식 완료: ${val}`);
-                  lookupAndFillIsbn(val);
+                  autoFillBookFromQuery(val);
                 });
               }
               ev.target.value = '';
@@ -3389,6 +3485,39 @@
           });
         }
 
+        if (bfTitleVoiceBtn && bfTitleInp) {
+          bfTitleVoiceBtn.addEventListener('click', () => {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) { showToast('이 브라우저에서는 음성인식을 지원하지 않아요.'); return; }
+            stopVoiceRecognition();
+            try {
+              const rec = new SR();
+              activeSpeechRec = rec;
+              rec.lang = 'ko-KR';
+              rec.interimResults = true;
+              if (bfVoiceSt) { bfVoiceSt.classList.remove('hidden'); bfVoiceSt.textContent = '듣고 있어요... 책 제목을 말씀해 주세요'; }
+              let lastSpoken = '';
+              rec.onresult = (ev) => {
+                let txt = '';
+                for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+                if (txt.trim()) {
+                  lastSpoken = txt.trim();
+                  bfTitleInp.value = lastSpoken;
+                  if (bfVoiceSt) bfVoiceSt.textContent = `인식됨: ${lastSpoken}`;
+                }
+              };
+              rec.onend = () => {
+                activeSpeechRec = null;
+                if (lastSpoken) {
+                  autoFillBookFromQuery(lastSpoken);
+                }
+              };
+              rec.onerror = () => { if (bfVoiceSt) bfVoiceSt.textContent = '음성을 인식하지 못했어요.'; activeSpeechRec = null; };
+              rec.start();
+            } catch (e) { showToast('음성인식을 시작할 수 없어요.'); }
+          });
+        }
+
         document.getElementById('bookForm').addEventListener('submit', e => {
           e.preventDefault();
           const fd = new FormData(e.target);
@@ -3396,25 +3525,22 @@
           if (!title) return;
           const status = String(fd.get('status') || 'reading');
           const totalPages = Math.max(1, Number(fd.get('totalPages')) || 40);
-          let currentPage = Math.max(0, Number(fd.get('currentPage')) || 0);
-          if (status === 'completed') currentPage = totalPages;
-          if (status === 'wishlist') currentPage = 0;
-          if (currentPage > totalPages) currentPage = totalPages;
-          const minutes = Math.max(0, Number(fd.get('minutes')) || 0);
-          const rating = Number(fd.get('rating')) || 0;
-          const firstNote = String(fd.get('firstNote') || '').trim();
+          const currentPage = status === 'completed' ? totalPages : (isEdit ? (existingBook.currentPage || 0) : 0);
+          const isbn = cleanIsbnInput(fd.get('isbn') || '');
+          const coverUrl = String(fd.get('coverUrl') || '').trim();
+          const summary = String(fd.get('summary') || '').trim();
 
           if (isEdit) {
             const wasCompleted = existingBook.status === 'completed';
             existingBook.title = title;
             existingBook.author = String(fd.get('author') || '').trim();
             existingBook.category = String(fd.get('category') || '그림책');
-            existingBook.color = String(fd.get('color') || 'emerald');
             existingBook.status = status;
             existingBook.totalPages = totalPages;
             existingBook.currentPage = currentPage;
-            existingBook.rating = rating;
-            existingBook.minutes = minutes;
+            existingBook.isbn = isbn;
+            if (coverUrl) existingBook.coverUrl = coverUrl;
+            existingBook.summary = summary;
             if (status === 'completed' && !wasCompleted) {
               existingBook.completedAt = todayISO();
               celebrate();
@@ -3428,26 +3554,27 @@
               childId: state.activeChildId,
               title,
               author: String(fd.get('author') || '').trim(),
+              isbn,
+              coverUrl,
+              summary,
               category: String(fd.get('category') || '그림책'),
-              color: String(fd.get('color') || 'emerald'),
+              color: 'emerald',
               status,
               totalPages,
               currentPage,
-              rating,
-              minutes,
+              rating: 0,
+              minutes: 0,
               startedAt: status === 'wishlist' ? '' : todayISO(),
               completedAt: status === 'completed' ? todayISO() : '',
-              notes: firstNote ? [{ id: uid('n'), date: todayISO(), text: firstNote }] : [],
+              notes: [],
             };
             state.books.unshift(newBook);
-            if (status !== 'wishlist' && (minutes > 0 || currentPage > 0)) {
-              state.logs.push({ id: uid('l'), childId: state.activeChildId, bookId: newBook.id, date: todayISO(), minutes, pages: currentPage });
-            }
             if (status === 'completed') {
+              state.logs.push({ id: uid('l'), childId: state.activeChildId, bookId: newBook.id, date: todayISO(), minutes: 0, pages: totalPages });
               celebrate();
-              showToast(`‘${title}’ 완독 등록 완료! 🎉`);
+              showToast(`‘${title}’ 완독 기록 완료! 🎉`);
             } else {
-              showToast('새 책이 책장에 꽂혔어요.');
+              showToast(`‘${title}’을(를) 책장에 담았어요.`);
             }
           }
           saveState();
@@ -3456,7 +3583,6 @@
         });
       }
 
-      // Modal: Book Detail & Notes
       function openBookDetailModal(bookId) {
         const b = state.books.find(x => x.id === bookId);
         if (!b) return;
@@ -4418,19 +4544,20 @@
       });
 
       async function openRecBookDetailModal({ title, level, category, reviews, isRead }) {
-        const covSrc = getCoverDataUrl(title);
-        const enc = encodeURIComponent(title);
+        const initialCov = getCoverDataUrl(title);
         openModal(`
           <div class="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
-            <h3 class="text-base font-extrabold text-ink-900">추천도서 상세 정보</h3>
+            <h3 class="text-base font-extrabold text-ink-900">도서 정보</h3>
             <button type="button" data-close-modal class="w-8 h-8 rounded-full bg-ink-100 text-ink-600 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
           </div>
           <div class="p-5 overflow-y-auto space-y-4">
             <div class="flex gap-3.5">
-              ${covSrc
-                ? `<img src="${covSrc}" alt="${escapeHtml(title)} 표지" class="w-20 h-28 object-cover rounded-xl border border-ink-200 shadow-sm shrink-0 bg-ink-100" />`
-                : `<div class="w-20 h-28 rounded-xl border border-ink-200 bg-ink-100 text-ink-400 flex items-center justify-center shrink-0"><i data-lucide="book-open" class="w-7 h-7"></i></div>`
-              }
+              <div id="recDetailThumbWrap" class="shrink-0">
+                ${initialCov
+                  ? `<img src="${initialCov}" alt="${escapeHtml(title)} 표지" class="w-20 h-28 object-cover rounded-xl border border-ink-200 shadow-sm bg-ink-100" />`
+                  : `<div class="w-20 h-28 rounded-xl border border-ink-200 bg-ink-100 text-ink-400 flex items-center justify-center"><i data-lucide="book-open" class="w-7 h-7"></i></div>`
+                }
+              </div>
               <div class="flex-1 min-w-0">
                 <h4 class="text-base font-extrabold text-ink-900 leading-snug">${escapeHtml(title)}</h4>
                 <div class="flex items-center gap-1.5 mt-2 flex-wrap">
@@ -4439,43 +4566,46 @@
                   ${reviews ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-coral-50 text-coral-500">리뷰 ${reviews}</span>` : ''}
                   ${isRead ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-forest-500 text-white">읽음</span>` : ''}
                 </div>
-                <p id="recDetailMetaLine" class="text-xs text-ink-500 mt-2">웹에서 상세 정보를 불러오는 중이에요...</p>
+                <div id="recDetailMetaGrid" class="mt-2.5 space-y-1 text-xs text-ink-600">
+                  <p class="text-ink-400">교보문고 기반으로 책 정보를 불러오는 중이에요...</p>
+                </div>
               </div>
             </div>
-            <div id="recDetailDescBox" class="rounded-2xl bg-cream border border-ink-200/70 p-3.5 text-xs text-ink-700 leading-relaxed">
-              저자, 출판사, 책 소개를 검색하고 있습니다...
+            <div class="space-y-1.5">
+              <p class="text-xs font-extrabold text-ink-800">줄거리</p>
+              <div id="recDetailDescBox" class="rounded-2xl bg-cream border border-ink-200/70 p-3.5 text-xs text-ink-700 leading-relaxed min-h-[72px]">
+                정보를 조회하고 있습니다...
+              </div>
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <a href="https://search.shopping.naver.com/book/search?query=${enc}" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-forest-500 text-white text-[11px] font-bold text-center active:scale-95 transition">네이버 도서</a>
-              <a href="https://search.kyobobook.co.kr/search?keyword=${enc}" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-ink-900 text-white text-[11px] font-bold text-center active:scale-95 transition">교보문고</a>
-              <a href="https://www.google.com/search?q=${enc}+책" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-ink-100 text-ink-800 text-[11px] font-bold text-center active:scale-95 transition">Google 검색</a>
-            </div>
+            <p id="recDetailSourceNote" class="text-[10px] text-ink-400 text-right"></p>
           </div>
         `);
 
-        // Live web lookup via Google Books API
-        const metaEl = document.getElementById('recDetailMetaLine');
+        const thumbWrap = document.getElementById('recDetailThumbWrap');
+        const metaEl = document.getElementById('recDetailMetaGrid');
         const descEl = document.getElementById('recDetailDescBox');
-        try {
-          const cleanQ = title.replace(/시리즈.*$/, '').trim();
-          const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(cleanQ)}&maxResults=1`);
-          const data = await res.json();
-          const info = data && data.items && data.items[0] && data.items[0].volumeInfo;
-          if (info) {
-            const parts = [];
-            if (Array.isArray(info.authors) && info.authors.length) parts.push(info.authors.join(', '));
-            if (info.publisher) parts.push(info.publisher);
-            if (info.publishedDate) parts.push(info.publishedDate);
-            if (info.pageCount) parts.push(`${info.pageCount}쪽`);
-            if (metaEl) metaEl.textContent = parts.length ? parts.join(' · ') : '상세 메타데이터 없음';
-            if (descEl) descEl.textContent = info.description ? String(info.description).slice(0, 480) + (info.description.length > 480 ? '...' : '') : '등록된 책 소개가 없어요. 아래 서점/검색 버튼에서 자세한 내용을 확인해 보세요.';
-          } else {
-            if (metaEl) metaEl.textContent = '추가 도서 정보를 찾지 못했어요.';
-            if (descEl) descEl.textContent = '아래 네이버 도서, 교보문고, Google 검색 버튼으로 자세한 책 소개와 리뷰를 확인해 보세요.';
+        const srcEl = document.getElementById('recDetailSourceNote');
+        const cleanQ = title.replace(/시리즈.*$/, '').trim();
+        const found = await fetchKyobobookInfo(cleanQ);
+        if (found) {
+          if (!initialCov && found.coverUrl && thumbWrap) {
+            thumbWrap.innerHTML = `<img src="${escapeHtml(found.coverUrl)}" alt="${escapeHtml(title)} 표지" class="w-20 h-28 object-cover rounded-xl border border-ink-200 shadow-sm bg-ink-100" />`;
           }
-        } catch (e) {
-          if (metaEl) metaEl.textContent = '네트워크 상태에 따라 조회할 수 없어요.';
-          if (descEl) descEl.textContent = '아래 서점/검색 버튼으로 자세한 책 소개를 확인해 보세요.';
+          if (metaEl) {
+            const rows = [];
+            if (found.author) rows.push(`<p><span class="text-ink-400 font-semibold mr-1.5">저자</span><strong class="text-ink-800">${escapeHtml(found.author)}</strong></p>`);
+            if (found.publisher) rows.push(`<p><span class="text-ink-400 font-semibold mr-1.5">출판사</span>${escapeHtml(found.publisher)}</p>`);
+            if (found.pages > 0) rows.push(`<p><span class="text-ink-400 font-semibold mr-1.5">쪽수</span>${found.pages.toLocaleString()}쪽</p>`);
+            if (found.publishedDate) rows.push(`<p><span class="text-ink-400 font-semibold mr-1.5">발행년월</span>${escapeHtml(found.publishedDate)}</p>`);
+            metaEl.innerHTML = rows.length ? rows.join('') : '<p class="text-ink-400">등록된 상세 항목이 없습니다.</p>';
+          }
+          if (descEl) {
+            descEl.textContent = found.summary ? found.summary.slice(0, 700) + (found.summary.length > 700 ? '...' : '') : '등록된 줄거리 정보가 없어요.';
+          }
+          if (srcEl) srcEl.textContent = `출처: ${found.source}`;
+        } else {
+          if (metaEl) metaEl.innerHTML = '<p class="text-ink-400">상세 정보를 불러오지 못했어요.</p>';
+          if (descEl) descEl.textContent = '네트워크 상태 또는 도서 DB 제약으로 줄거리 정보를 가져오지 못했습니다.';
         }
       }
 
