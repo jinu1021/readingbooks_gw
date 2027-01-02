@@ -446,7 +446,6 @@
     html.gw-logged-out #fabAddBook, html.gw-logged-out #headerInboxBtn { display: none !important; }
     html.gw-logged-out #childSwitcherBtn { pointer-events: none; }
     html.gw-logged-out #childSwitcherBtn svg, html.gw-logged-out #childSwitcherBtn i { display: none !important; }
-    html.gw-logged-out #bulkPdfCard { display: none !important; }
     html.gw-logged-out #platformAccountCard { display: none !important; }
     html.gw-logged-out #addToHomeScreenCard { display: none !important; }
     html.gw-logged-out .bottom-nav { display: none !important; }
@@ -529,7 +528,6 @@
     html.dark .matrix-max-val { color: #60A5FA !important; }
   </style>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700;800&display=swap" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
   <div class="app-shell flex flex-col">
@@ -1077,23 +1075,9 @@
           </div>
         </div>
 
-        <!-- 6. Data Management (PDF Upload/Download unified + JSON backup/reset) -->
+        <!-- 6. Data Management (JSON backup/reset) -->
         <div class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100 space-y-2.5">
           <h3 class="text-sm font-extrabold text-ink-900 mb-1">데이터 관리</h3>
-          <div id="bulkPdfCard" class="p-3 rounded-2xl bg-cream border border-ink-200 space-y-2">
-            <div>
-              <p class="text-xs font-bold text-ink-900">완독리스트 PDF 업로드 · 다운로드</p>
-              <p class="text-[11px] text-ink-500 mt-0.5">샘플 양식(번호·단계·책제목·작가·출판사·쪽수·읽은날짜)으로 업로드하거나 전체 PDF로 내려받아요</p>
-            </div>
-            <div class="grid grid-cols-2 gap-1.5">
-              <label class="py-2.5 px-2 rounded-xl bg-forest-500 text-white text-xs font-bold text-center cursor-pointer active:scale-95 transition">
-                PDF 업로드
-                <input id="bulkPdfUploadInput" type="file" accept="application/pdf,.pdf" class="hidden" />
-              </label>
-              <button type="button" data-export-pdf="all" class="py-2.5 px-2 rounded-xl bg-ink-800 text-white text-xs font-bold active:scale-95 transition">전체 PDF 다운로드</button>
-            </div>
-            <p id="bulkPdfStatus" class="hidden text-[11px] font-semibold text-forest-700 bg-forest-50 border border-forest-200 rounded-xl px-3 py-2"></p>
-          </div>
           <button type="button" id="settingsExportBtn" class="w-full p-3 rounded-2xl bg-cream border border-ink-200 flex items-center justify-between text-left active:scale-[0.99] transition">
             <div><p class="text-xs font-bold text-ink-900">데이터 백업 (JSON 내보내기)</p><p class="text-[11px] text-ink-500">모든 독서 기록을 파일로 저장</p></div>
             <i data-lucide="download" class="w-4 h-4 text-forest-600"></i>
@@ -7497,101 +7481,7 @@
         }
       }
 
-      async function handleBulkPdfUpload(file) {
-        const stEl = document.getElementById('bulkPdfStatus');
-        const showSt = (msg) => { if (stEl) { stEl.classList.remove('hidden'); stEl.textContent = msg; } };
-        if (!file || !window.pdfjsLib) { showSt('PDF 분석 라이브러리를 불러오지 못했어요.'); return; }
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        showSt('PDF 파일을 분석하고 있어요...');
-        try {
-          const buf = await file.arrayBuffer();
-          const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
-          const rows = [];
-          for (let p = 1; p <= pdf.numPages; p++) {
-            const page = await pdf.getPage(p);
-            const tc = await page.getTextContent();
-            const byY = new Map();
-            for (const it of tc.items) {
-              const s = String(it.str || '').trim();
-              if (!s) continue;
-              const y = Math.round((it.transform && it.transform[5]) || 0);
-              const x = (it.transform && it.transform[4]) || 0;
-              let key = y;
-              for (const k of byY.keys()) { if (Math.abs(k - y) <= 7) { key = k; break; } }
-              if (!byY.has(key)) byY.set(key, []);
-              byY.get(key).push({ x, s });
-            }
-            const lines = Array.from(byY.entries()).sort((a, b) => b[0] - a[0]).map(([, arr]) => arr.sort((a, b) => a.x - b.x).map(o => o.s).join(' ').replace(/\s+/g, ' ').trim());
-            for (const rawLine of lines) {
-              const line = rawLine.replace(/\s*\d\s*점\s*$/, '').trim();
-              const m = line.match(/^(\d{1,5})\s*((?:JK|K|J|E)\s*[0-9-]{0,2})?\s+(.+?)\s+(\d{1,4})\s+(?:20)?(\d{2})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})(?:\s.*)?$/i);
-              if (!m) continue;
-              let rawLv = String(m[2] || '').replace(/\s+/g, '').toUpperCase();
-              if (rawLv === 'JK-' || rawLv === 'J-' || rawLv === 'K-' || rawLv === 'E-' || rawLv === 'JK' || rawLv === 'J' || rawLv === 'K' || rawLv === 'E') rawLv = '';
-              else if (rawLv.startsWith('JK')) rawLv = 'K' + rawLv.slice(2);
-              else if (/^J\d+$/.test(rawLv)) rawLv = 'E' + rawLv.slice(1);
-              const titleChunk = m[3].trim();
-              const pages = Math.max(1, Number(m[4]) || 40);
-              const dateIso = `20${m[5]}-${String(m[6]).padStart(2, '0')}-${String(m[7]).padStart(2, '0')}`;
-              const isEng = rawLv.startsWith('E') || (!/[가-힣]/.test(titleChunk) && /[A-Za-z]/.test(titleChunk));
-              rows.push({ level: rawLv, title: rawLv ? `[${rawLv}] ${titleChunk}` : titleChunk, pages, date: dateIso, category: isEng ? '영어책' : '그림책' });
-            }
-          }
-          if (!rows.length) { showSt('샘플 PDF 양식과 일치하는 행을 찾지 못했어요. (텍스트가 포함된 완독리스트 PDF인지 확인해 주세요.)'); return; }
-          const st = JSON.parse(localStorage.getItem('booktree_kids_reading_v1') || 'null');
-          if (!st) { showSt('로그인된 책장 데이터를 찾지 못했어요. 다시 로그인 후 시도해 주세요.'); return; }
-          if (!Array.isArray(st.books)) st.books = [];
-          const existingKeys = new Set(st.books.map(b => `${String(b.title).toLowerCase()}|${b.completedAt || b.startedAt || ''}`));
-          let added = 0;
-          rows.forEach((r, idx) => {
-            const k = `${r.title.toLowerCase()}|${r.date}`;
-            if (existingKeys.has(k)) return;
-            existingKeys.add(k);
-            st.books.push({ id: `b_pdf_${Date.now()}_${idx}`, childId: st.activeChildId, title: r.title, level: r.level, author: '', isbn: '', coverUrl: '', summary: '', category: r.category, color: r.category === '영어책' ? 'sky' : 'emerald', status: 'completed', totalPages: r.pages, currentPage: r.pages, rating: 0, minutes: 0, addedAt: r.date, startedAt: r.date, completedAt: r.date, notes: [] });
-            added++;
-          });
-          const u = getUser();
-          if (u && u.id) st.ownerUserId = u.id;
-          st.updatedAt = Date.now();
-          localStorage.setItem('booktree_kids_reading_v1', JSON.stringify(st));
-          const tok = getToken();
-          if (tok && tok !== 'local_gw10_session' && added > 0) {
-            try {
-              await fetch(`${API_BASE}/sync`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-                body: JSON.stringify({ updatedAt: st.updatedAt, state: st }),
-              });
-            } catch {}
-          }
-          showSt(`총 ${rows.length}행 분석 완료! 신규 ${added}권을 추가했어요. 책장을 새로고침합니다...`);
-          toast(`PDF에서 ${added}권을 추가했어요!`);
-          setTimeout(() => location.reload(), 900);
-        } catch { showSt('PDF 파일을 읽는 중 오류가 발생했어요.'); }
-      }
 
-      function exportReadingListPdf(langFilter) {
-        const st = JSON.parse(localStorage.getItem('booktree_kids_reading_v1') || '{"children":[],"books":[]}');
-        const child = (st.children || []).find(c => c.id === st.activeChildId) || (st.children || [])[0] || { name: '우리 아이', grade: '초1' };
-        let books = (st.books || []).filter(b => b.childId === child.id && b.status === 'completed');
-        if (langFilter === 'ko') books = books.filter(b => !String(b.category || '').includes('영어'));
-        if (langFilter === 'en') books = books.filter(b => String(b.category || '').includes('영어'));
-        books.sort((a, b) => String(b.completedAt || b.startedAt || '').localeCompare(String(a.completedAt || a.startedAt || '')));
-        const totalPages = books.reduce((s, b) => s + (Number(b.totalPages) || 0), 0);
-        const label = langFilter === 'ko' ? '한글책' : (langFilter === 'en' ? '영어책' : '전체');
-        const rowsHtml = books.map((b, i) => {
-          const num = books.length - i;
-          const cleanT = String(b.title || '').replace(/^\[(?:JK|K|J|E)\w*\d+\]\s*/i, '');
-          const d = String(b.completedAt || b.startedAt || '');
-          const m = d.match(/^\d{2}(\d{2})-(\d{2})-(\d{2})/);
-          const dFmt = m ? `${m[1]}. ${m[2]}. ${m[3]}` : d;
-          return `<tr><td style="text-align:center;">${num}</td><td style="text-align:center;">${esc(b.level || '-')}</td><td>${esc(cleanT)}</td><td>${esc(b.author || '')}</td><td>${esc(b.publisher || '')}</td><td style="text-align:right;">${Number(b.totalPages) || 0}</td><td style="text-align:center;">${esc(dFmt)}</td><td style="text-align:center;">${b.rating ? '★'.repeat(b.rating) : ''}</td></tr>`;
-        }).join('');
-        const w = window.open('', '_blank');
-        if (!w) { toast('팝업 차단을 해제해 주세요.'); return; }
-        w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>완독리스트_${label}_${esc(child.name)}</title><style>@page{size:A4;margin:14mm;}body{font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#111;font-size:11px;}.hdr{font-size:13px;font-weight:800;margin-bottom:10px;padding:8px 10px;background:#f3f4f6;border:1px solid #d1d5db;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #d1d5db;padding:5px 6px;font-size:10.5px;}th{background:#e5e7eb;font-weight:700;}@media print{.no-print{display:none;}}</style></head><body><div class="no-print" style="margin-bottom:10px;"><button onclick="window.print()" style="padding:8px 14px;font-weight:700;cursor:pointer;">PDF로 저장 / 인쇄</button></div><div class="hdr">▣ 책벌레 대화명 : ${esc(child.name)} &nbsp;&nbsp; 학년 : ${esc(child.grade || '초1')} &nbsp;&nbsp; 총읽은수 : ${totalPages.toLocaleString()}쪽 (${label} ${books.length}권)</div><table><thead><tr><th>번호</th><th>단계</th><th>책제목</th><th>작가</th><th>출판사</th><th>쪽수</th><th>읽은날짜</th><th>평가</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="8" style="text-align:center;padding:20px;">완독한 책이 없습니다.</td></tr>'}</tbody></table><script>setTimeout(()=>window.print(),400);<\/script></body></html>`);
-        w.document.close();
-      }
 
       // Wire events
       document.addEventListener('DOMContentLoaded', () => {
@@ -7644,11 +7534,6 @@
 
         const ibBtn = document.getElementById('headerInboxBtn');
         if (ibBtn) ibBtn.addEventListener('click', () => openInboxModal());
-        const pdfInp = document.getElementById('bulkPdfUploadInput');
-        if (pdfInp) pdfInp.addEventListener('change', (e) => {
-          const f = e.target.files && e.target.files[0];
-          if (f) handleBulkPdfUpload(f);
-        });
         // Gate buttons across tabs (stats/badges/settings)
         document.querySelectorAll('[data-goto-login]').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -7719,9 +7604,6 @@
           });
         }
 
-        document.querySelectorAll('[data-export-pdf]').forEach(btn => {
-          btn.addEventListener('click', () => exportReadingListPdf(btn.dataset.exportPdf));
-        });
       });
     })();
   </script>
