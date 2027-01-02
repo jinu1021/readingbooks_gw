@@ -1204,10 +1204,50 @@
           .replace(/'/g, '&#39;');
       }
 
+      function getCurrentPlatformUser() {
+        try { return JSON.parse(localStorage.getItem('gw_platform_user_v1') || 'null'); } catch (e) { return null; }
+      }
+      function isLegacyGeonwooSession() {
+        const t = localStorage.getItem('gw_platform_token_v1');
+        if (!t) return false;
+        const u = getCurrentPlatformUser();
+        if (!u) return false;
+        return u.id === '__legacy_gw__' || u.isLegacyGeonwoo === true || String(u.username || '').toLowerCase() === 'gw10';
+      }
+      function isAdminSession() {
+        return localStorage.getItem('gw_platform_is_admin_v1') === '1';
+      }
+      function createEmptyMemberState(u) {
+        const now = new Date();
+        const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const uid = (u && u.id) ? u.id : 'guest';
+        const cid = `c_${uid}`;
+        const nm = (u && (u.childName || u.username)) ? (u.childName || u.username) : '우리 아이';
+        const av = (u && u.avatar && u.avatar !== 'undefined') ? u.avatar : '🧒';
+        const by = (u && Number(u.birthYear)) ? Number(u.birthYear) : 2019;
+        const gr = (u && u.grade) ? u.grade : '초1';
+        return {
+          ownerUserId: uid,
+          activeChildId: cid,
+          children: [{ id: cid, name: nm, birthYear: by, grade: gr, avatar: av, emoji: av, monthlyGoal: 20 }],
+          books: [],
+          logs: [],
+          coupons: [],
+          readChecks: {},
+          settings: { themeMode: 'system', darkMode: false, booksViewMode: 'shelf' },
+          meta: { initializedMonth: ym, onlyGeonwooV2: true },
+          updatedAt: 0,
+        };
+      }
       function createSampleState() {
+        const u = getCurrentPlatformUser();
+        if (!isLegacyGeonwooSession() && !isAdminSession()) {
+          return createEmptyMemberState(u);
+        }
         const now = new Date();
         const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         const fresh = {
+          ownerUserId: (u && u.id) || '__legacy_gw__',
           activeChildId: 'child_geonwoo',
           children: [],
           books: [],
@@ -1215,7 +1255,8 @@
           coupons: [],
           readChecks: {},
           settings: { darkMode: false },
-          meta: { initializedMonth: ym, onlyGeonwooV2: true }
+          meta: { initializedMonth: ym, onlyGeonwooV2: true },
+          updatedAt: 0,
         };
         mergeGeonwooIntoState(fresh, true);
         return fresh;
@@ -1451,14 +1492,55 @@
       }
 
       function loadState() {
+        const loggedIn = !!localStorage.getItem('gw_platform_token_v1');
+        const u = getCurrentPlatformUser();
+        if (!loggedIn || !u) {
+          return createEmptyMemberState(null);
+        }
+        const isGwOrAdmin = isLegacyGeonwooSession() || isAdminSession();
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.children)) {
+              // Strictly reject cached state that belongs to another user or leaks child_geonwoo to a non-gw10 member
+              const hasGeonwooChild = parsed.children.some(c => c && c.id === 'child_geonwoo');
+              const ownerMismatch = parsed.ownerUserId && parsed.ownerUserId !== u.id;
+              if (!isGwOrAdmin && (ownerMismatch || hasGeonwooChild)) {
+                localStorage.removeItem(STORAGE_KEY);
+                return createEmptyMemberState(u);
+              }
+              if (isGwOrAdmin && ownerMismatch && parsed.ownerUserId !== '__legacy_gw__' && parsed.ownerUserId !== '__admin__') {
+                localStorage.removeItem(STORAGE_KEY);
+                return createSampleState();
+              }
               let changed = false;
               if (!parsed.settings) { parsed.settings = { darkMode: false }; changed = true; }
               if (!parsed.meta) { parsed.meta = {}; changed = true; }
+              if (!parsed.ownerUserId) { parsed.ownerUserId = u.id; changed = true; }
+              if (!isGwOrAdmin) {
+                // Normal members: keep ONLY their own books and profile, NEVER merge Geonwoo's books
+                if (!parsed.children.length) {
+                  return createEmptyMemberState(u);
+                }
+                if (!parsed.children.some(c => c.id === parsed.activeChildId)) {
+                  parsed.activeChildId = parsed.children[0].id;
+                  changed = true;
+                }
+                if (!Array.isArray(parsed.books)) { parsed.books = []; changed = true; }
+                if (!Array.isArray(parsed.logs)) { parsed.logs = []; changed = true; }
+                if (!Array.isArray(parsed.coupons)) { parsed.coupons = []; changed = true; }
+                if (!parsed.readChecks || typeof parsed.readChecks !== 'object') { parsed.readChecks = {}; changed = true; }
+                parsed.children.forEach(c => {
+                  const safeEm = (c.emoji && c.emoji !== 'undefined') ? c.emoji : ((c.avatar && c.avatar !== 'undefined') ? c.avatar : (u.avatar || '🧒'));
+                  if (c.emoji !== safeEm) { c.emoji = safeEm; c.avatar = safeEm; changed = true; }
+                });
+                if (changed) {
+                  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed)); } catch (e2) {}
+                }
+                return parsed;
+              }
+              // Built-in Geonwoo (gw10) / Admin path
               if (mergeGeonwooIntoState(parsed, true)) changed = true;
               if (!parsed.meta.onlyGeonwooV2) {
                 const dropIds = new Set(['child_minseo', 'child_jiwoo']);
@@ -1504,14 +1586,19 @@
 
       function saveState() {
         try {
+          const tok = localStorage.getItem('gw_platform_token_v1');
+          const u = getCurrentPlatformUser();
+          if (u && u.id) state.ownerUserId = u.id;
           if (!_suppressCloudPush) state.updatedAt = Date.now();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          if (!_suppressCloudPush) scheduleCloudSyncPush();
+          if (tok) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (!_suppressCloudPush && tok && tok !== 'local_gw10_session') scheduleCloudSyncPush();
           if (_badgeAlertReady && typeof checkNewlyEarnedBadges === 'function') checkNewlyEarnedBadges(state.activeChildId);
         } catch (e) {}
       }
 
       function scheduleCloudSyncPush() {
+        const tok = localStorage.getItem('gw_platform_token_v1');
+        if (!tok || tok === 'local_gw10_session') return;
         if (_syncPushTimer) clearTimeout(_syncPushTimer);
         _syncPushTimer = setTimeout(async () => {
           try {
@@ -1526,6 +1613,9 @@
       }
 
       async function pullCloudSync(isInitial = false) {
+        const tok = localStorage.getItem('gw_platform_token_v1');
+        const u = getCurrentPlatformUser();
+        if (!tok || tok === 'local_gw10_session' || !u) return;
         if (_syncPullInFlight) return;
         _syncPullInFlight = true;
         try {
@@ -1537,17 +1627,19 @@
           const data = await res.json().catch(() => null);
           if (!data || !data.ok) return;
           if (data.empty || !data.state) {
-            // If cloud is empty and local has user-modified state, push once to seed cloud
-            if (isInitial && state && Number(state.updatedAt) > 0) {
-              scheduleCloudSyncPush();
-            }
             return;
           }
           const remoteTs = Number(data.updatedAt) || 0;
           const localTs = Number(state && state.updatedAt) || 0;
-          if (remoteTs > localTs && Array.isArray(data.state.books) && Array.isArray(data.state.children)) {
+          const isGwOrAdmin = isLegacyGeonwooSession() || isAdminSession();
+          const remoteHasGeonwoo = Array.isArray(data.state.children) && data.state.children.some(c => c && c.id === 'child_geonwoo');
+          // Safety guard: never apply Geonwoo's state onto a normal member account
+          if (!isGwOrAdmin && remoteHasGeonwoo) return;
+          const forceOwnerReplace = (state.ownerUserId !== u.id) || (localTs === 0 && remoteTs > 0);
+          if ((forceOwnerReplace || remoteTs > localTs) && Array.isArray(data.state.books) && Array.isArray(data.state.children)) {
             _suppressCloudPush = true;
             state = data.state;
+            state.ownerUserId = u.id;
             state.updatedAt = remoteTs;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             _suppressCloudPush = false;
@@ -6740,13 +6832,13 @@
         e.target.value = '';
       });
       document.getElementById('settingsResetBtn').addEventListener('click', () => {
-        openConfirmModal('초기 데이터로 복원', '현재 저장된 내용을 지우고 건우(2019년생) 기본 완독 리스트로 복원할까요?', () => {
+        openConfirmModal('초기 데이터로 복원', '현재 기록을 지우고 아이 프로파일만 남기고 초기화할까요?', () => {
           const isDark = document.documentElement.classList.contains('dark') || !!(state.settings && state.settings.themeMode === 'dark');
           state = createSampleState();
           state.settings.darkMode = isDark;
           saveState();
           renderAll();
-          showToast('건우(2019년생) 기본 데이터로 복원되었어요!');
+          showToast('아이 프로파일만 남기고 초기화되었어요!');
         });
       });
       document.getElementById('homeQuickSearchInput')?.addEventListener('keydown', (e) => {
@@ -6966,6 +7058,7 @@
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_KEY);
         localStorage.removeItem(ADMIN_FLAG_KEY);
+        localStorage.removeItem('booktree_kids_reading_v1');
         document.documentElement.classList.add('gw-logged-out');
         updateAccountUI();
       }
@@ -7022,7 +7115,7 @@
 
         if (u && isAdm) {
           titleEl.textContent = `관리자 (${u.username})`;
-          subEl.textContent = '모든 회원 통계·최근 활동·쪽지를 관리할 수 있어요';
+          subEl.textContent = '모든 회원 통계·최근 활동·건의사항을 관리할 수 있어요';
           badgeEl.textContent = '관리자';
           badgeEl.className = 'shrink-0 px-2 py-0.5 rounded-full bg-amberwarm-400 text-ink-900 text-[10px] font-extrabold';
           btnsEl.innerHTML = `
@@ -7065,11 +7158,29 @@
           });
           const d = await r.json().catch(() => null);
           if (r.ok && d && d.ok) {
+            localStorage.removeItem('booktree_kids_reading_v1');
             setSession(d.token, d.user, !!d.isAdmin);
+            if (!d.isAdmin) {
+              try {
+                const sr = await fetch(`${API_BASE}/sync`, { cache: 'no-store', headers: { Authorization: 'Bearer ' + d.token } });
+                if (sr.ok) {
+                  const sd = await sr.json().catch(() => null);
+                  if (sd && sd.ok && !sd.empty && sd.state && Array.isArray(sd.state.books)) {
+                    const isGw = d.user && (d.user.id === '__legacy_gw__' || d.user.isLegacyGeonwoo || String(d.user.username || '').toLowerCase() === 'gw10');
+                    const hasGw = Array.isArray(sd.state.children) && sd.state.children.some(c => c && c.id === 'child_geonwoo');
+                    if (isGw || !hasGw) {
+                      sd.state.ownerUserId = d.user.id;
+                      sd.state.updatedAt = Number(sd.updatedAt) || 0;
+                      localStorage.setItem('booktree_kids_reading_v1', JSON.stringify(sd.state));
+                    }
+                  }
+                }
+              } catch {}
+            }
             refreshUnreadBadge();
             toast(d.isAdmin ? '관리자로 로그인했어요!' : `${d.user.childName || d.user.username} 책장으로 로그인했어요!`);
             if (d.isAdmin) openAdminModal();
-            else setTimeout(() => location.reload(), 300);
+            else setTimeout(() => location.reload(), 200);
             return true;
           }
           // Fallback for gw10 / gw10! if Worker hasn't been redeployed yet
@@ -7102,8 +7213,7 @@
           return;
         }
         try {
-          const _q = (isAdm && initialToUserId) ? `?userId=${encodeURIComponent(initialToUserId)}` : '';
-            const r = await fetch(`${API_BASE}/messages${_q}`, { headers: window.__getAuthHeaders() });
+          const r = await fetch(`${API_BASE}/messages`, { headers: window.__getAuthHeaders() });
           if (!r.ok) return;
           const d = await r.json();
           const n = Number(d.unread) || 0;
@@ -7251,7 +7361,11 @@
             const d = await r.json();
             if (!r.ok || !d.ok) { errEl.textContent = d.error || '회원가입 실패'; errEl.classList.remove('hidden'); return; }
             setSession(d.token, d.user, false);
-            if (d.state) localStorage.setItem('booktree_kids_reading_v1', JSON.stringify(d.state));
+            if (d.state) {
+              d.state.ownerUserId = d.user.id;
+              d.state.updatedAt = 0;
+              localStorage.setItem('booktree_kids_reading_v1', JSON.stringify(d.state));
+            }
             ov.remove();
             toast(`${d.user.childName}의 새 빈 책장이 만들어졌어요!`);
             setTimeout(() => location.reload(), 400);
@@ -7288,11 +7402,12 @@
         const listEl = ov.querySelector('#ibList');
         async function loadMsgs() {
           try {
-            const r = await fetch(`${API_BASE}/messages`, { headers: window.__getAuthHeaders() });
+            const _q = (isAdm && initialToUserId) ? `?userId=${encodeURIComponent(initialToUserId)}` : '';
+            const r = await fetch(`${API_BASE}/messages${_q}`, { headers: window.__getAuthHeaders() });
             const d = await r.json();
             const msgs = (d && d.messages) || [];
             if (!msgs.length) {
-              listEl.innerHTML = `<p class="text-center text-ink-400 py-8">아직 주고받은 쪽지가 없어요.</p>`;
+              listEl.innerHTML = `<p class="text-center text-ink-400 py-8">아직 주고받은 건의사항이 없어요.</p>`;
             } else {
               listEl.innerHTML = msgs.map(m => {
                 const mine = isAdm ? m.from === '__admin__' : m.from !== '__admin__';
@@ -7303,11 +7418,11 @@
             await fetch(`${API_BASE}/messages/read`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json', ...window.__getAuthHeaders() },
-              body: JSON.stringify({}),
+              body: JSON.stringify(isAdm && initialToUserId ? { peerId: initialToUserId } : {}),
             });
             refreshUnreadBadge();
           } catch {
-            listEl.innerHTML = `<p class="text-center text-coral-500 py-8">쪽지를 불러오지 못했어요.</p>`;
+            listEl.innerHTML = `<p class="text-center text-coral-500 py-8">건의사항을 불러오지 못했어요.</p>`;
           }
         }
         ov.querySelector('#ibSendForm').addEventListener('submit', async (e) => {
@@ -7315,14 +7430,14 @@
           const text = ov.querySelector('#ibText').value.trim();
           const to = isAdm ? (ov.querySelector('#ibToInput')?.value || '').trim() : '__admin__';
           if (!text) return;
-          if (isAdm && !to) { toast('받는 회원 ID를 입력해 주세요.'); return; }
+          if (isAdm && !to) { toast('받는 회원을 선택해 주세요.'); return; }
           const r = await fetch(`${API_BASE}/messages`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...window.__getAuthHeaders() },
             body: JSON.stringify({ to, text }),
           });
-          if (r.ok) { ov.querySelector('#ibText').value = ''; loadMsgs(); toast('쪽지를 보냈어요!'); }
-          else toast('쪽지 전송에 실패했어요.');
+          if (r.ok) { ov.querySelector('#ibText').value = ''; loadMsgs(); toast('건의사항을 보냈어요!'); }
+          else toast('건의사항 전송에 실패했어요.');
         });
         loadMsgs();
       }
@@ -7370,12 +7485,12 @@
                     <p class="text-[11px] text-ink-500 mt-0.5">총 ${m.totalBooks}권 (완독 ${m.completed} · 읽는 중 ${m.reading}) · ${(m.totalPages || 0).toLocaleString()}쪽</p>
                     <p class="text-[10px] text-ink-400 mt-0.5">최근 활동: ${esc(m.lastActivity || '기록 없음')}</p>
                   </div>
-                  <button type="button" data-adm-msg="${esc(m.id)}" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-forest-500 text-white text-[10px] font-bold">쪽지${m.unreadFromMember ? ` (${m.unreadFromMember})` : ''}</button>
+                  <button type="button" data-adm-msg="${esc(m.id)}" data-msg-name="${esc(m.childName)} (${esc(m.username)})" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-forest-500 text-white text-[10px] font-bold">건의사항${m.unreadFromMember ? ` (${m.unreadFromMember})` : ''}</button>
                 </div>
                 ${(m.recentBooks && m.recentBooks.length) ? `<div class="pt-1.5 border-t border-ink-200/70 space-y-0.5">${m.recentBooks.slice(0, 3).map(rb => `<p class="text-[10px] text-ink-600 truncate">• ${esc(rb.date || '')} ${esc(rb.title)} (${rb.pages}쪽)</p>`).join('')}</div>` : ''}
               </div>`).join('') : `<p class="text-center text-ink-400 py-8">아직 가입한 회원이 없어요.</p>`}`;
           body.querySelectorAll('[data-adm-msg]').forEach(btn => {
-            btn.addEventListener('click', () => openInboxModal(btn.dataset.admMsg));
+            btn.addEventListener('click', () => openInboxModal(btn.dataset.admMsg, btn.dataset.msgName || ''));
           });
         } catch {
           body.innerHTML = `<p class="text-center text-coral-500 py-8">관리자 데이터를 불러오지 못했어요.</p>`;
@@ -7435,8 +7550,20 @@
             st.books.push({ id: `b_pdf_${Date.now()}_${idx}`, childId: st.activeChildId, title: r.title, level: r.level, author: '', isbn: '', coverUrl: '', summary: '', category: r.category, color: r.category === '영어책' ? 'sky' : 'emerald', status: 'completed', totalPages: r.pages, currentPage: r.pages, rating: 0, minutes: 0, addedAt: r.date, startedAt: r.date, completedAt: r.date, notes: [] });
             added++;
           });
+          const u = getUser();
+          if (u && u.id) st.ownerUserId = u.id;
           st.updatedAt = Date.now();
           localStorage.setItem('booktree_kids_reading_v1', JSON.stringify(st));
+          const tok = getToken();
+          if (tok && tok !== 'local_gw10_session' && added > 0) {
+            try {
+              await fetch(`${API_BASE}/sync`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+                body: JSON.stringify({ updatedAt: st.updatedAt, state: st }),
+              });
+            } catch {}
+          }
           showSt(`총 ${rows.length}행 분석 완료! 신규 ${added}권을 추가했어요. 책장을 새로고침합니다...`);
           toast(`PDF에서 ${added}권을 추가했어요!`);
           setTimeout(() => location.reload(), 900);
