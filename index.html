@@ -2048,6 +2048,52 @@
         ];
       }
 
+      function _formatKoreanDate(isoStr) {
+        const s = String(isoStr || '').trim();
+        const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) return `${m[1]}년 ${Number(m[2])}월 ${Number(m[3])}일`;
+        return s || '날짜 미상';
+      }
+      function showBarcodeHistoryAlert(rawIsbn) {
+        const clean = cleanIsbnInput(rawIsbn);
+        if (!clean) return;
+        const found = getChildBooks().find(b => b.isbn && cleanIsbnInput(b.isbn) === clean)
+          || (state.books || []).find(b => b.isbn && cleanIsbnInput(b.isbn) === clean);
+        const existing = document.getElementById('barcodeHistoryOverlay');
+        if (existing) existing.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'barcodeHistoryOverlay';
+        overlay.className = 'fixed inset-0 z-[120] bg-black/60 flex items-center justify-center p-5';
+        const statusKo = { reading: '읽는 중', completed: '완독', wishlist: '읽고 싶어요' };
+        if (found) {
+          const dLabel = _formatKoreanDate(found.startedAt || found.completedAt);
+          overlay.innerHTML = `
+            <div class="bg-paper rounded-3xl p-5 max-w-xs w-full shadow-xl border border-amberwarm-200 text-center space-y-3">
+              <div class="w-12 h-12 rounded-2xl bg-amberwarm-100 text-amberwarm-700 flex items-center justify-center mx-auto text-2xl">📌</div>
+              <div>
+                <h4 class="text-base font-extrabold text-ink-900">이미 등록된 책이에요!</h4>
+                <p class="text-xs font-bold text-ink-800 mt-1.5 break-keep">${escapeHtml(found.title)}</p>
+                <p class="text-xs text-ink-600 mt-1 leading-relaxed"><strong class="text-amberwarm-700">${escapeHtml(dLabel)}</strong>에 등록한 이력이 있어요.<br/>현재 상태: <strong>${statusKo[found.status] || found.status || '등록됨'}</strong></p>
+              </div>
+              <button type="button" id="closeBarcodeHistBtn" class="w-full py-2.5 rounded-2xl bg-amberwarm-400 text-ink-900 text-xs font-extrabold active:scale-[0.99] transition">확인</button>
+            </div>`;
+        } else {
+          overlay.innerHTML = `
+            <div class="bg-paper rounded-3xl p-5 max-w-xs w-full shadow-xl border border-forest-200 text-center space-y-3">
+              <div class="w-12 h-12 rounded-2xl bg-forest-50 text-forest-600 flex items-center justify-center mx-auto text-2xl">✨</div>
+              <div>
+                <h4 class="text-base font-extrabold text-ink-900">처음 스캔하는 책이에요!</h4>
+                <p class="text-xs text-ink-600 mt-1 leading-relaxed">ISBN <strong>${escapeHtml(clean)}</strong><br/>도서 정보를 자동으로 불러옵니다.</p>
+              </div>
+              <button type="button" id="closeBarcodeHistBtn" class="w-full py-2.5 rounded-2xl bg-forest-500 text-white text-xs font-extrabold active:scale-[0.99] transition">확인</button>
+            </div>`;
+        }
+        document.body.appendChild(overlay);
+        const close = () => overlay.remove();
+        overlay.querySelector('#closeBarcodeHistBtn').addEventListener('click', close);
+        overlay.addEventListener('click', (ev) => { if (ev.target === overlay) close(); });
+      }
+
       function showToast(msg) {
         const el = document.getElementById('toast');
         el.textContent = msg;
@@ -3255,10 +3301,12 @@
         let curRow = [];
         let curW = 0;
         let rowIdx = 0;
+        let facingCount = 0;
         sortedBooks.forEach((b, idx) => {
           const coverSrc = b.coverUrl || getCoverDataUrl(b.title, b.author);
-          // 현재 읽는 중인 책은 모두 앞표지가 보이도록 진열(페이싱)
-          const asFacing = (b.status === 'reading');
+          // 현재 읽는 중인 책 중 최대 4권만 앞표지가 보이도록 진열(페이싱)
+          const asFacing = (b.status === 'reading') && (facingCount < 4);
+          if (asFacing) facingCount++;
           const m = _getSpineMetrics(b, idx);
           const itemW = asFacing ? 88 : (m.width + 2);
           if (curRow.length > 0 && curW + itemW > availW) {
@@ -3296,6 +3344,7 @@
             const tiltStyle = (isLastRow && i === row.length - 1 && row.length >= 2) ? -4.5 : m.tilt;
             const authorShort = (b.author && b.author !== '작가 미상') ? String(b.author).split(/[ ,(/]/)[0] : '';
             return `<button type="button" data-open-book="${b.id}" data-spine-book="${b.id}" class="rs-spine" title="${escapeHtml(b.title)}${b.totalPages ? ' (' + b.totalPages + '쪽)' : ''}" aria-label="${escapeHtml(b.title)}" style="width:${m.width}px; height:${m.height}px; background-color:${m.bg}; color:${m.ink}; transform:rotate(${tiltStyle}deg);">
+              ${b.status === 'reading' ? '<span class="rs-ribbon"></span>' : ''}
               <span class="rs-spine-title">${escapeHtml(b.title)}</span>
               ${authorShort ? `<span class="rs-spine-author">${escapeHtml(authorShort)}</span>` : ''}
               ${b.status === 'completed' ? '<span class="rs-done-dot" aria-hidden="true"></span>' : ''}
@@ -3309,7 +3358,7 @@
             ${rowsHtml}
             <div class="rs-case-footer">
               <span>표시 중 ${sortedBooks.length.toLocaleString()}권 / 총 ${totalFilteredCount.toLocaleString()}권</span>
-              <span>최근 읽은 순 · 읽는 중 앞표지 진열</span>
+              <span>최근 읽은 순 · 표지 진열 최대 4권</span>
             </div>
           </div>`;
       }
@@ -4304,10 +4353,10 @@
               <label class="block text-xs font-bold text-ink-700 mb-1.5">ISBN (선택)</label>
               <input id="bookFormIsbnInput" name="isbn" type="text" value="${escapeHtml(b.isbn || '')}" placeholder="예: 9788936434120 (입력 후 엔터 시 자동 검색)" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400/40" />
               <div id="bookFormScannerBox" class="hidden mt-2 rounded-2xl bg-ink-900 text-white overflow-hidden relative">
-                <div class="relative aspect-[16/9] w-full bg-black flex items-center justify-center">
+                <div class="relative aspect-[4/3] min-h-[260px] w-full bg-black flex items-center justify-center">
                   <video id="bookFormBarcodeVideo" playsinline webkit-playsinline muted autoplay class="w-full h-full object-cover"></video>
                   <div id="bookFormHtml5QrWrap" class="hidden w-full h-full"></div>
-                  <div class="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 h-16 border-2 border-emerald-400/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] flex items-center">
+                  <div class="pointer-events-none absolute inset-x-5 top-1/2 -translate-y-1/2 h-24 border-2 border-emerald-400/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] flex items-center">
                     <div class="w-full h-0.5 bg-red-400/90 animate-pulse"></div>
                   </div>
                 </div>
@@ -4456,6 +4505,7 @@
               onDetected: (val) => {
                 bfIsbnInput.value = val;
                 showToast(`바코드 인식 완료: ${val}`);
+                showBarcodeHistoryAlert(val);
                 autoFillBookFromQuery(val);
               },
             });
@@ -4949,10 +4999,10 @@
 
             <!-- Camera Barcode Scanner box -->
             <div id="barcodeScannerBox" class="hidden mt-3 rounded-2xl bg-ink-900 text-white overflow-hidden relative">
-              <div class="relative aspect-[4/3] w-full bg-black flex items-center justify-center">
+              <div class="relative aspect-[4/4] min-h-[300px] w-full bg-black flex items-center justify-center">
                 <video id="barcodeVideo" playsinline webkit-playsinline muted autoplay class="w-full h-full object-cover"></video>
                 <div id="searchHtml5QrWrap" class="hidden w-full h-full"></div>
-                <div class="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 h-24 border-2 border-emerald-400/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] flex items-center">
+                <div class="pointer-events-none absolute inset-x-5 top-1/2 -translate-y-1/2 h-28 border-2 border-emerald-400/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] flex items-center">
                   <div class="w-full h-0.5 bg-red-400/90 animate-pulse"></div>
                 </div>
                 <p id="barcodeOverlayMsg" class="absolute bottom-2 inset-x-3 text-center text-[11px] font-semibold bg-black/60 rounded-lg py-1 px-2">책 뒷면 바코드(ISBN)를 네모 안에 맞춰 주세요</p>
@@ -5121,42 +5171,71 @@
                 liveBox.innerHTML = `<div class="rounded-2xl bg-cream p-3.5 text-center border border-dashed border-ink-200"><p class="text-[11px] font-semibold text-ink-600">카카오 도서 DB에서 ‘${escapeHtml(q)}’ 결과를 찾지 못했어요</p><p class="text-[10px] text-ink-400 mt-0.5">아래 버튼으로 직접 새 책을 등록할 수 있어요.</p></div>`;
                 return;
               }
-              liveBox.innerHTML = `
-                <p class="text-[11px] font-bold text-amberwarm-700 mb-1.5 flex items-center gap-1">
-                  <span>카카오 도서 검색 결과 (${items.length}건)</span>
-                  ${usedFallback ? '<span class="text-[10px] font-normal text-ink-400">· Worker 업데이트 시 최대 15건 표시</span>' : ''}
-                </p>
-                <div class="space-y-1.5">
-                  ${items.map((it, idx) => `
-                    <button type="button" data-kakao-pick="${idx}" class="w-full text-left flex items-center gap-2.5 p-2 rounded-2xl bg-paper border border-ink-100 hover:bg-cream active:scale-[0.99] transition">
-                      ${it.coverUrl
-                        ? `<img src="${escapeHtml(it.coverUrl)}" alt="${escapeHtml(it.title)}" loading="lazy" class="w-10 h-14 object-cover rounded-lg border border-ink-200/80 shrink-0 bg-ink-100" />`
-                        : `<div class="w-10 h-14 rounded-lg bg-ink-100 text-ink-400 flex items-center justify-center text-xs shrink-0">책</div>`
-                      }
-                      <div class="flex-1 min-w-0">
-                        <p class="text-xs font-bold text-ink-900 truncate">${escapeHtml(it.title)}</p>
-                        <p class="text-[10px] text-ink-500 truncate mt-0.5">${escapeHtml(it.author || '저자 정보 없음')}${it.publisher ? ' · ' + escapeHtml(it.publisher) : ''}</p>
-                        <p class="text-[10px] text-ink-400 truncate mt-0.5">${it.publishedDate ? escapeHtml(it.publishedDate) : ''}${it.isbn ? (it.publishedDate ? ' · ' : '') + 'ISBN ' + escapeHtml(it.isbn) : ''}</p>
-                      </div>
-                      <span class="shrink-0 px-2 py-1 rounded-xl bg-forest-50 text-forest-700 border border-forest-200 text-[10px] font-bold">선택</span>
-                    </button>
-                  `).join('')}
-                </div>`;
-              liveBox.querySelectorAll('[data-kakao-pick]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                  const picked = items[Number(btn.dataset.kakaoPick)];
-                  if (!picked) return;
-                  openBookFormModal(null, {
-                    title: picked.title || '',
-                    author: picked.author || '',
-                    isbn: cleanIsbnInput(picked.isbn || ''),
-                    coverUrl: picked.coverUrl || '',
-                    summary: picked.summary || '',
-                    totalPages: Number(picked.totalPages) || 40,
-                    status: 'reading',
+              // Boost candidates that match Recommended Books to the top with '추천도서' badge
+              const _recLooseSet = new Set(gatherAllRecBooksUnique().map(rb => normTitleLoose(rb.t)).filter(Boolean));
+              items = items.map(it => {
+                const nt = normTitleLoose(it.title || '');
+                const isRec = !!(nt && (_recLooseSet.has(nt) || Array.from(_recLooseSet).some(rt => rt.length >= 3 && (nt === rt || nt.includes(rt) || rt.includes(nt)))));
+                return { ...it, isRec };
+              });
+              items.sort((a, b) => (b.isRec ? 1 : 0) - (a.isRec ? 1 : 0));
+
+              let selectedIdx = -1;
+              const renderKakaoCandidates = () => {
+                liveBox.innerHTML = `
+                  <p class="text-[11px] font-bold text-amberwarm-700 mb-1.5 flex items-center gap-1">
+                    <span>카카오 도서 후보 (${items.length}건) · 선택 후 아래 등록하기 클릭</span>
+                    ${usedFallback ? '<span class="text-[10px] font-normal text-ink-400">· Worker 업데이트 시 최대 15건</span>' : ''}
+                  </p>
+                  <div class="space-y-1.5">
+                    ${items.map((it, idx) => {
+                      const sel = idx === selectedIdx;
+                      return `
+                        <button type="button" data-kakao-pick="${idx}" class="w-full text-left flex items-center gap-2.5 p-2 rounded-2xl border transition active:scale-[0.99] ${sel ? 'bg-forest-50 border-2 border-forest-500 shadow-sm' : 'bg-paper border-ink-100 hover:bg-cream'}">
+                          ${it.coverUrl
+                            ? `<img src="${escapeHtml(it.coverUrl)}" alt="${escapeHtml(it.title)}" loading="lazy" class="w-10 h-14 object-cover rounded-lg border border-ink-200/80 shrink-0 bg-ink-100" />`
+                            : `<div class="w-10 h-14 rounded-lg bg-ink-100 text-ink-400 flex items-center justify-center text-xs shrink-0">책</div>`
+                          }
+                          <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1">
+                              ${it.isRec ? '<span class="shrink-0 px-1.5 py-0.5 rounded-md bg-amberwarm-400 text-ink-900 text-[9px] font-extrabold">추천도서</span>' : ''}
+                              <p class="text-xs font-bold text-ink-900 truncate">${escapeHtml(it.title)}</p>
+                            </div>
+                            <p class="text-[10px] text-ink-500 truncate mt-0.5">${escapeHtml(it.author || '저자 정보 없음')}${it.publisher ? ' · ' + escapeHtml(it.publisher) : ''}</p>
+                            <p class="text-[10px] text-ink-400 truncate mt-0.5">${it.publishedDate ? escapeHtml(it.publishedDate) : ''}${it.isbn ? (it.publishedDate ? ' · ' : '') + 'ISBN ' + escapeHtml(it.isbn) : ''}</p>
+                          </div>
+                          <span class="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold ${sel ? 'bg-forest-500 text-white' : 'bg-ink-100 text-ink-400'}">${sel ? '✓' : ''}</span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                  <button type="button" id="kakaoRegisterSelectedBtn" ${selectedIdx < 0 ? 'disabled' : ''} class="sticky bottom-0 w-full mt-2.5 py-3 rounded-2xl text-xs font-extrabold transition ${selectedIdx >= 0 ? 'bg-forest-500 text-white shadow-md active:scale-[0.99]' : 'bg-ink-200 text-ink-400 cursor-not-allowed'}">
+                    ${selectedIdx >= 0 ? `‘${escapeHtml(items[selectedIdx].title.slice(0, 18))}’ 등록하기` : '등록할 책을 위에서 선택해 주세요'}
+                  </button>`;
+                liveBox.querySelectorAll('[data-kakao-pick]').forEach(btn => {
+                  btn.addEventListener('click', () => {
+                    selectedIdx = Number(btn.dataset.kakaoPick);
+                    renderKakaoCandidates();
                   });
                 });
-              });
+                const regBtn = document.getElementById('kakaoRegisterSelectedBtn');
+                if (regBtn && selectedIdx >= 0) {
+                  regBtn.addEventListener('click', () => {
+                    const picked = items[selectedIdx];
+                    if (!picked) return;
+                    openBookFormModal(null, {
+                      title: picked.title || '',
+                      author: picked.author || '',
+                      isbn: cleanIsbnInput(picked.isbn || ''),
+                      coverUrl: picked.coverUrl || '',
+                      summary: picked.summary || '',
+                      totalPages: Number(picked.totalPages) || 40,
+                      status: 'reading',
+                    });
+                  });
+                }
+              };
+              renderKakaoCandidates();
             })();
           }
 
@@ -5265,6 +5344,7 @@
             onDetected: (val) => {
               inputEl.value = val;
               showToast(`바코드 인식 완료: ${val}`);
+              showBarcodeHistoryAlert(val);
               runSearch(val);
             },
           });
