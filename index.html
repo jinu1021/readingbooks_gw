@@ -214,7 +214,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 2px 7px 2px;
+      padding: 5px 0 4px 0;
       border-radius: 3px 3px 1px 1px;
       cursor: pointer;
       user-select: none;
@@ -260,11 +260,11 @@
       z-index: 2;
       writing-mode: vertical-rl;
       text-orientation: mixed;
-      font-size: 10px;
-      font-weight: 800;
-      line-height: 1.05;
-      letter-spacing: -0.02em;
-      max-height: 112px;
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      max-height: 120px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -275,15 +275,15 @@
       z-index: 2;
       writing-mode: vertical-rl;
       text-orientation: mixed;
-      font-size: 7.5px;
+      font-size: 6.5px;
       font-weight: 600;
       line-height: 1;
-      max-height: 36px;
+      max-height: 30px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      opacity: 0.78;
-      margin-top: 4px;
+      opacity: 0.74;
+      margin-top: 2px;
     }
     .rs-ribbon {
       position: absolute;
@@ -449,6 +449,7 @@
     html.dark .matrix-head-row { background-color: #172722 !important; }
     html.dark .matrix-max-val { color: #60A5FA !important; }
   </style>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700;800&display=swap" />
 </head>
 <body>
   <div class="app-shell flex flex-col">
@@ -3257,26 +3258,35 @@
         };
         img.src = imgSrc;
       }
+      const SPINE_FONT_STACKS = [
+        { ff: "'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif", fw: 800, ls: '-0.04em' },
+        { ff: "'Nanum Myeongjo', 'AppleMyungjo', Georgia, serif", fw: 800, ls: '-0.02em' },
+        { ff: "'Gowun Batang', 'AppleMyungjo', serif", fw: 700, ls: '-0.01em' },
+        { ff: "'Jua', 'Apple SD Gothic Neo', sans-serif", fw: 400, ls: '-0.02em' },
+        { ff: "'Pretendard', 'Apple SD Gothic Neo', sans-serif", fw: 600, ls: '0.01em' },
+      ];
       function _getSpineMetrics(b, idx) {
         const h = _hashStr(`${b.id}|${b.title}`);
         const pages = Number(b.totalPages) || 0;
-        let width = 30;
+        let width = 19;
         if (pages > 0) {
-          if (pages <= 40) width = 24 + (h % 4);
-          else if (pages <= 100) width = 27 + (h % 5);
-          else if (pages <= 200) width = 32 + (h % 6);
-          else if (pages <= 350) width = 37 + (h % 6);
-          else width = 42 + (h % 6);
+          if (pages <= 40) width = 14 + (h % 4);        // 14~17px (얇은 그림책)
+          else if (pages <= 100) width = 17 + (h % 5);  // 17~21px
+          else if (pages <= 200) width = 21 + (h % 5);  // 21~25px
+          else if (pages <= 350) width = 26 + (h % 6);  // 26~31px
+          else width = 31 + (h % 6);                    // 31~36px (두꺼운 책)
         } else {
-          width = 27 + (h % 10);
+          width = 18 + (h % 7);                         // 18~24px
         }
         const height = 128 + (h % 36); // 128px ~ 163px
         const tiltRand = (h % 11);
         let tilt = 0;
         if (tiltRand === 0) tilt = -1.6;
         else if (tiltRand === 1) tilt = 1.4;
+        const font = SPINE_FONT_STACKS[h % SPINE_FONT_STACKS.length];
+        const fSize = width <= 16 ? 8.5 : (width <= 20 ? 9.5 : 10.5);
         const bg = __spineColorCache[b.id] || SPINE_FALLBACK_PALETTE[h % SPINE_FALLBACK_PALETTE.length];
-        return { width, height, tilt, bg, ink: _contrastInk(bg) };
+        return { width, height, tilt, bg, ink: _contrastInk(bg), font, fSize };
       }
       function _getBookRecentReadKey(b, latestLogByBookId) {
         const logD = (latestLogByBookId && latestLogByBookId[b.id]) || '';
@@ -3365,8 +3375,8 @@
             const tiltStyle = (isLastRow && i === row.length - 1 && row.length >= 2) ? -4.5 : m.tilt;
             const authorShort = (b.author && b.author !== '작가 미상') ? String(b.author).split(/[ ,(/]/)[0] : '';
             return `<button type="button" data-open-book="${b.id}" data-spine-book="${b.id}" class="rs-spine" title="${escapeHtml(b.title)}${b.totalPages ? ' (' + b.totalPages + '쪽)' : ''}" aria-label="${escapeHtml(b.title)}" style="width:${m.width}px; height:${m.height}px; background-color:${m.bg}; color:${m.ink}; transform:rotate(${tiltStyle}deg);">
-              <span class="rs-spine-title">${escapeHtml(b.title)}</span>
-              ${authorShort ? `<span class="rs-spine-author">${escapeHtml(authorShort)}</span>` : ''}
+              <span class="rs-spine-title" style="font-family:${m.font.ff}; font-weight:${m.font.fw}; letter-spacing:${m.font.ls}; font-size:${m.fSize}px;">${escapeHtml(b.title)}</span>
+              ${(authorShort && m.width >= 20) ? `<span class="rs-spine-author" style="font-family:${m.font.ff};">${escapeHtml(authorShort)}</span>` : ''}
               ${b.status === 'completed' ? '<span class="rs-done-dot" aria-hidden="true"></span>' : ''}
             </button>`;
           }).join('');
@@ -4336,6 +4346,35 @@
         return null;
       }
 
+      function _compressCoverFile(file) {
+        return new Promise((resolve, reject) => {
+          if (!file) return reject(new Error('No file'));
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Read failed'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Image load failed'));
+            img.onload = () => {
+              const maxW = 260;
+              const scale = Math.min(1, maxW / (img.width || maxW));
+              const w = Math.max(1, Math.round((img.width || 200) * scale));
+              const h = Math.max(1, Math.round((img.height || 280) * scale));
+              const cv = document.createElement('canvas');
+              cv.width = w; cv.height = h;
+              const ctx = cv.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              try {
+                resolve(cv.toDataURL('image/jpeg', 0.72));
+              } catch (e) {
+                reject(e);
+              }
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
       function openBookFormModal(existingBook = null, prefill = null) {
         const isEdit = !!existingBook;
         const b = existingBook || {
@@ -4369,6 +4408,18 @@
               <p id="bookFormVoiceStatus" class="hidden text-[11px] font-semibold text-sky-600 mt-1"></p>
               <div id="bookFormLiveResults" class="hidden mt-2 max-h-[270px] overflow-y-auto space-y-1.5 rounded-2xl border border-ink-200 bg-cream p-2"></div>
               <input id="bookFormCoverUrlInput" name="coverUrl" type="hidden" value="${escapeHtml(b.coverUrl || '')}" />
+              <div class="mt-2.5 flex items-center gap-2.5 p-2 rounded-2xl bg-cream border border-ink-100">
+                <img id="bookFormCoverPreview" src="${escapeHtml(b.coverUrl || '')}" alt="표지 미리보기" class="${b.coverUrl ? '' : 'hidden'} w-10 h-14 object-cover rounded-lg border border-ink-200 shrink-0 bg-ink-100" />
+                <div id="bookFormCoverEmpty" class="${b.coverUrl ? 'hidden' : ''} w-10 h-14 rounded-lg border border-dashed border-ink-300 bg-paper flex items-center justify-center text-ink-400 text-[10px] shrink-0">없음</div>
+                <div class="flex-1 min-w-0">
+                  <p class="text-[11px] font-bold text-ink-700">책 표지 사진</p>
+                  <p class="text-[10px] text-ink-400">표지가 없으면 직접 촬영해서 올릴 수 있어요</p>
+                </div>
+                <label class="shrink-0 px-2.5 py-2 rounded-xl bg-paper border border-ink-200 text-[11px] font-bold text-ink-700 cursor-pointer active:scale-95 transition">
+                  촬영/선택
+                  <input id="bookFormCoverFileInput" type="file" accept="image/*" capture="environment" class="hidden" />
+                </label>
+              </div>
             </div>
 
             <div>
@@ -4436,8 +4487,8 @@
 
             <div class="sticky bottom-0 -mx-5 -mb-5 px-5 py-3.5 bg-paper border-t border-ink-100 flex gap-2 mt-auto">
               ${isEdit
-                ? `<button type="submit" class="w-full py-3.5 rounded-2xl bg-forest-500 hover:bg-forest-600 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">수정 내용 저장</button>`
-                : `<button type="submit" name="submitAction" value="save" class="flex-1 py-3.5 rounded-2xl bg-forest-500 hover:bg-forest-600 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">책장에 저장하기</button>
+                ? `<button type="button" id="bookFormSaveBtn" class="w-full py-3.5 rounded-2xl bg-forest-500 hover:bg-forest-600 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">수정 내용 저장</button>`
+                : `<button type="button" id="bookFormSaveBtn" class="flex-1 py-3.5 rounded-2xl bg-forest-500 hover:bg-forest-600 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">책장에 저장하기</button>
                    <button type="button" id="bookFormSaveAndMoreBtn" class="flex-1 py-3.5 rounded-2xl bg-amberwarm-100 hover:bg-amberwarm-200 text-amberwarm-800 border border-amberwarm-300 font-bold text-sm active:scale-[0.99] transition">추가 등록하기</button>`
               }
             </div>
@@ -4867,8 +4918,56 @@
           });
         }
 
-        document.getElementById('bookForm').addEventListener('submit', e => {
+        let _bfAllowSaveSubmit = false;
+        const _bfFormEl = document.getElementById('bookForm');
+        const _bfSaveBtn = document.getElementById('bookFormSaveBtn');
+        const _bfCoverFile = document.getElementById('bookFormCoverFileInput');
+        if (_bfCoverFile) {
+          _bfCoverFile.addEventListener('change', async (ev) => {
+            const file = ev.target.files && ev.target.files[0];
+            if (!file) return;
+            try {
+              const dataUrl = await _compressCoverFile(file);
+              const covInp = document.getElementById('bookFormCoverUrlInput');
+              if (covInp) covInp.value = dataUrl;
+              const prevImg = document.getElementById('bookFormCoverPreview');
+              const emptyEl = document.getElementById('bookFormCoverEmpty');
+              if (prevImg) { prevImg.src = dataUrl; prevImg.classList.remove('hidden'); }
+              if (emptyEl) emptyEl.classList.add('hidden');
+              showToast('표지 사진이 등록됐어요! 저장 버튼을 눌러 반영해 주세요.');
+            } catch (err) {
+              showToast('사진을 불러오지 못했어요. 다시 시도해 주세요.');
+            }
+          });
+        }
+        if (bfTitleInp) {
+          bfTitleInp.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' || e.keyCode === 13) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          });
+        }
+        if (_bfSaveBtn && _bfFormEl) {
+          _bfSaveBtn.addEventListener('click', () => {
+            _bfAllowSaveSubmit = true;
+            if (_bfFormEl.requestSubmit) _bfFormEl.requestSubmit();
+            else _bfFormEl.dispatchEvent(new Event('submit', { cancelable: true }));
+          });
+        }
+        const _bfSaveMoreTrigger = document.getElementById('bookFormSaveAndMoreBtn');
+        if (_bfSaveMoreTrigger) {
+          _bfSaveMoreTrigger.addEventListener('click', () => { _bfAllowSaveSubmit = true; }, true);
+        }
+
+        _bfFormEl.addEventListener('submit', e => {
           e.preventDefault();
+          if (!_bfAllowSaveSubmit) {
+            clearTimeout(_bfLiveTimer);
+            openBookFormSearchPopup(bfTitleInp ? bfTitleInp.value : '');
+            return;
+          }
+          _bfAllowSaveSubmit = false;
           const fd = new FormData(e.target);
           const title = String(fd.get('title') || '').trim();
           if (!title) return;
@@ -4966,6 +5065,7 @@
           <div class="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
             <span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background:${col.light}; color:${col.bg};">${escapeHtml(b.category)}</span>
             <div class="flex items-center gap-1.5">
+              <label class="px-2.5 py-1.5 rounded-xl bg-forest-50 text-xs font-bold text-forest-700 border border-forest-200 cursor-pointer active:scale-95 transition">표지 촬영<input id="detailCoverFileInput" type="file" accept="image/*" capture="environment" class="hidden" /></label>
               <button type="button" id="detailEditBtn" class="px-2.5 py-1.5 rounded-xl bg-ink-100 text-xs font-bold text-ink-700">수정</button>
               <button type="button" id="detailDelBtn" class="px-2.5 py-1.5 rounded-xl bg-coral-50 text-xs font-bold text-coral-500">삭제</button>
               <button type="button" data-close-modal class="w-8 h-8 rounded-full bg-ink-100 text-ink-600 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -5101,6 +5201,24 @@
           queueAutoBookCover(b, `b:${b.id}`, '', cov => {
             const cw = document.getElementById('detailBookCoverWrap');
             if (cw && cov) cw.innerHTML = `<img src="${escapeHtml(cov)}" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover" />`;
+          });
+        }
+        const _dCovInp = document.getElementById('detailCoverFileInput');
+        if (_dCovInp) {
+          _dCovInp.addEventListener('change', async (ev) => {
+            const file = ev.target.files && ev.target.files[0];
+            if (!file) return;
+            try {
+              const dataUrl = await _compressCoverFile(file);
+              b.coverUrl = dataUrl;
+              delete __spineColorCache[b.id];
+              saveState();
+              renderAll();
+              openBookDetailModal(b.id);
+              showToast('표지 사진이 저장됐어요!');
+            } catch (err) {
+              showToast('사진을 저장하지 못했어요. 다시 시도해 주세요.');
+            }
           });
         }
         document.getElementById('detailEditBtn').addEventListener('click', () => openBookFormModal(b));
