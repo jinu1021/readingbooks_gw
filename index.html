@@ -158,6 +158,234 @@
       to { opacity: 1; transform: translate(-50%, 0) scale(1); }
     }
 
+    /* Realistic 2.5D Wooden Bookshelf */
+    .rs-case {
+      position: relative;
+      border-radius: 18px;
+      padding: 12px 10px 0 10px;
+      background:
+        repeating-linear-gradient(90deg, rgba(90, 58, 28, 0.05) 0px, rgba(90, 58, 28, 0.05) 2px, transparent 2px, transparent 11px),
+        linear-gradient(180deg, #B98E5E 0%, #9E7245 100%);
+      box-shadow: inset 0 2px 6px rgba(255, 240, 215, 0.35), 0 8px 24px rgba(64, 42, 22, 0.16);
+      overflow: hidden;
+    }
+    .rs-row {
+      position: relative;
+      margin-bottom: 0;
+    }
+    .rs-back {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      min-height: 174px;
+      padding: 16px 10px 0 10px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(255, 248, 235, 0.28) 0%, transparent 72%),
+        linear-gradient(180deg, #4B3626 0%, #3E2C1E 12%, #5D4430 100%);
+      box-shadow: inset 0 12px 18px -8px rgba(0, 0, 0, 0.55), inset 8px 0 14px -8px rgba(0, 0, 0, 0.42), inset -8px 0 14px -8px rgba(0, 0, 0, 0.42);
+      border-radius: 4px 4px 0 0;
+      overflow-x: auto;
+      overflow-y: visible;
+    }
+    .rs-plank {
+      position: relative;
+      height: 16px;
+      margin: 0 -2px;
+      background:
+        repeating-linear-gradient(90deg, rgba(60, 36, 14, 0.08) 0px, rgba(60, 36, 14, 0.08) 3px, transparent 3px, transparent 17px),
+        linear-gradient(180deg, #DFBF93 0%, #C79F6D 28%, #A3784A 78%, #7E5A35 100%);
+      box-shadow: 0 7px 12px -4px rgba(24, 14, 6, 0.48), inset 0 1px 0 rgba(255, 245, 224, 0.55);
+      border-radius: 2px;
+      z-index: 3;
+    }
+    .rs-plank::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -10px;
+      height: 10px;
+      background: linear-gradient(180deg, rgba(20, 12, 5, 0.36) 0%, transparent 100%);
+      pointer-events: none;
+    }
+    .rs-spine {
+      position: relative;
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 2px 7px 2px;
+      border-radius: 3px 3px 1px 1px;
+      cursor: pointer;
+      user-select: none;
+      transform-origin: bottom center;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, z-index 0s;
+      box-shadow: -1px 0 3px rgba(0, 0, 0, 0.32), 2px 0 5px rgba(0, 0, 0, 0.26), inset 0 1px 1px rgba(255, 255, 255, 0.28);
+      border: 0;
+      outline: none;
+      overflow: hidden;
+    }
+    .rs-spine::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg,
+        rgba(0, 0, 0, 0.24) 0%,
+        rgba(255, 255, 255, 0.16) 16%,
+        rgba(255, 255, 255, 0.04) 44%,
+        rgba(0, 0, 0, 0.08) 82%,
+        rgba(0, 0, 0, 0.26) 100%);
+      pointer-events: none;
+    }
+    .rs-spine::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0;
+      top: 9px; bottom: 9px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.16);
+      pointer-events: none;
+    }
+    .rs-spine:hover, .rs-spine:focus-visible {
+      transform: translateY(-10px) scale(1.04) rotate(0deg) !important;
+      z-index: 20;
+      box-shadow: 0 12px 22px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    }
+    .rs-spine:active {
+      transform: translateY(-14px) scale(1.06) rotate(0deg) !important;
+      z-index: 25;
+    }
+    .rs-spine-title {
+      position: relative;
+      z-index: 2;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      max-height: 112px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      opacity: 0.96;
+    }
+    .rs-spine-author {
+      position: relative;
+      z-index: 2;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-size: 7.5px;
+      font-weight: 600;
+      line-height: 1;
+      max-height: 36px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      opacity: 0.78;
+      margin-top: 4px;
+    }
+    .rs-ribbon {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px;
+      height: 10px;
+      background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+      z-index: 4;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.35);
+    }
+    .rs-done-dot {
+      position: relative;
+      z-index: 3;
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: #FCD34D;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+      flex-shrink: 0;
+      margin-bottom: 2px;
+    }
+    .rs-facing {
+      position: relative;
+      flex: 0 0 auto;
+      width: 78px;
+      height: 112px;
+      margin: 0 5px;
+      border-radius: 3px 6px 6px 3px;
+      overflow: hidden;
+      cursor: pointer;
+      padding: 0;
+      border: 0;
+      background: #232E2A;
+      box-shadow: -3px 2px 8px rgba(0, 0, 0, 0.44), 4px 2px 10px rgba(0, 0, 0, 0.36);
+      transform-origin: bottom center;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+    .rs-facing img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .rs-facing::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0; width: 6px;
+      background: linear-gradient(90deg, rgba(0,0,0,0.32), rgba(255,255,255,0.18), transparent);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .rs-facing:hover, .rs-facing:focus-visible {
+      transform: translateY(-9px) scale(1.05);
+      z-index: 20;
+      box-shadow: 0 14px 24px rgba(0, 0, 0, 0.5);
+    }
+    .rs-facing-badge {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.92);
+      color: #FFFFFF;
+      z-index: 3;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+    }
+    .rs-case-footer {
+      padding: 8px 4px 10px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      color: rgba(255, 246, 230, 0.9);
+    }
+    html.dark .rs-case {
+      background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 2px, transparent 2px, transparent 13px),
+        linear-gradient(180deg, #2B211A 0%, #201813 100%);
+      box-shadow: none;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    html.dark .rs-back {
+      background: linear-gradient(180deg, #17120F 0%, #1E1814 100%);
+      box-shadow: inset 0 10px 16px -8px rgba(0, 0, 0, 0.7), inset 8px 0 12px -8px rgba(0, 0, 0, 0.55), inset -8px 0 12px -8px rgba(0, 0, 0, 0.55);
+    }
+    html.dark .rs-plank {
+      background:
+        repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.14) 0px, rgba(0, 0, 0, 0.14) 3px, transparent 3px, transparent 19px),
+        linear-gradient(180deg, #433328 0%, #31251D 45%, #231A14 100%);
+      box-shadow: 0 6px 12px -4px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    html.dark .rs-case-footer {
+      color: rgba(232, 237, 233, 0.68);
+    }
+
     /* Dark Mode Theme */
     html.dark { color-scheme: dark; background-color: #0E1311 !important; }
     html.dark body { background-color: #0E1311 !important; color: #E8EDE9 !important; }
@@ -338,6 +566,14 @@
           <h2 class="text-lg font-extrabold text-ink-900">건우 책장</h2>
           <div class="flex items-center gap-2">
             <span id="booksTotalCount" class="text-xs font-semibold text-ink-500">0권</span>
+            <div id="booksViewToggle" class="flex bg-ink-100 p-0.5 rounded-xl gap-0.5 border border-ink-200/70">
+              <button type="button" data-books-view="shelf" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition flex items-center gap-1">
+                <i data-lucide="library" class="w-3.5 h-3.5"></i>책장
+              </button>
+              <button type="button" data-books-view="list" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition flex items-center gap-1">
+                <i data-lucide="list" class="w-3.5 h-3.5"></i>목록
+              </button>
+            </div>
           </div>
         </div>
 
@@ -2805,10 +3041,15 @@
             const prog = b.totalPages > 0 ? Math.min(100, Math.round((b.currentPage / b.totalPages) * 100)) : 0;
             return `
               <button type="button" data-open-book="${b.id}" class="w-full text-left bg-paper rounded-2xl p-3.5 shadow-card border border-ink-100 flex items-center gap-3 active:scale-[0.99] transition">
-                ${getCoverDataUrl(b.title)
-                  ? renderCoverThumb(b.title, 'w-11 h-14')
-                  : `<div class="w-11 h-14 rounded-lg book-spine-shadow shrink-0 flex items-center justify-center text-white font-bold text-base" style="background:${col.bg};">${escapeHtml(b.title.slice(0, 1))}</div>`
-                }
+                ${(() => {
+                  const _hSrc = b.coverUrl || getCoverDataUrl(b.title, b.author);
+                  if (!b.coverUrl) {
+                    setTimeout(() => queueAutoBookCover(b, `h:${b.id}`, 'w-11 h-14 object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100'), 20);
+                  }
+                  return _hSrc
+                    ? `<img data-auto-cover-key="h:${b.id}" src="${escapeHtml(_hSrc)}" alt="${escapeHtml(b.title)} 표지" loading="lazy" class="w-11 h-14 object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100" />`
+                    : `<div class="w-11 h-14 rounded-lg book-spine-shadow shrink-0 flex items-center justify-center text-white font-bold text-base" style="background:${col.bg};">${escapeHtml(b.title.slice(0, 1))}</div>`;
+                })()}
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center justify-between gap-2">
                     <p class="text-sm font-bold text-ink-900 truncate">${escapeHtml(b.title)}</p>
@@ -2887,6 +3128,157 @@
               </div>`;
           }
         }
+      }
+
+      // Bookshelf 2.5D view helpers
+      const SPINE_FALLBACK_PALETTE = [
+        '#8C4A3E', '#3D6B5E', '#445C7A', '#8A6A3A', '#5E4B6E',
+        '#B06A4B', '#3E6E78', '#6B7D4E', '#7A4F5A', '#566471',
+        '#9A7753', '#496E5B', '#7B5842', '#3F5266'
+      ];
+      const __spineColorCache = {};
+      function getBooksViewMode() {
+        const m = state && state.settings && state.settings.booksViewMode;
+        return (m === 'list' || m === 'shelf') ? m : 'shelf';
+      }
+      function _hashStr(s) {
+        let h = 2166136261;
+        const str = String(s || '');
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return Math.abs(h);
+      }
+      function _contrastInk(hex) {
+        const c = String(hex || '#445C7A').replace('#', '');
+        const r = parseInt(c.slice(0, 2), 16) || 68;
+        const g = parseInt(c.slice(2, 4), 16) || 92;
+        const b = parseInt(c.slice(4, 6), 16) || 122;
+        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        return lum > 0.62 ? '#1F2421' : '#FBF8F3';
+      }
+      function _extractCoverDominantColor(bookId, imgSrc) {
+        if (!imgSrc || __spineColorCache[bookId]) return;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const cv = document.createElement('canvas');
+            cv.width = 16; cv.height = 16;
+            const ctx = cv.getContext('2d');
+            ctx.drawImage(img, 0, 0, 16, 16);
+            const data = ctx.getImageData(0, 0, 16, 16).data;
+            let rSum = 0, gSum = 0, bSum = 0, cnt = 0;
+            for (let i = 0; i < data.length; i += 4) {
+              const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+              if (a < 200) continue;
+              const max = Math.max(r, g, b), min = Math.min(r, g, b);
+              const lum = (r + g + b) / 3;
+              // Skip pure white margins and pure black borders for richer cloth spine colors
+              if (lum > 238 || lum < 22) continue;
+              const weight = (max - min > 20) ? 2 : 1;
+              rSum += r * weight; gSum += g * weight; bSum += b * weight; cnt += weight;
+            }
+            if (cnt > 0) {
+              const r = Math.max(28, Math.min(220, Math.round(rSum / cnt)));
+              const g = Math.max(28, Math.min(220, Math.round(gSum / cnt)));
+              const b = Math.max(28, Math.min(220, Math.round(bSum / cnt)));
+              const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+              __spineColorCache[bookId] = hex;
+              const el = document.querySelector(`[data-spine-book="${CSS.escape(String(bookId))}"]`);
+              if (el) {
+                el.style.backgroundColor = hex;
+                el.style.color = _contrastInk(hex);
+              }
+            }
+          } catch (e) { /* CORS fallback keeps palette color */ }
+        };
+        img.src = imgSrc;
+      }
+      function _getSpineMetrics(b, idx) {
+        const h = _hashStr(`${b.id}|${b.title}`);
+        const pages = Number(b.totalPages) || 0;
+        let width = 30;
+        if (pages > 0) {
+          if (pages <= 40) width = 24 + (h % 4);
+          else if (pages <= 100) width = 27 + (h % 5);
+          else if (pages <= 200) width = 32 + (h % 6);
+          else if (pages <= 350) width = 37 + (h % 6);
+          else width = 42 + (h % 6);
+        } else {
+          width = 27 + (h % 10);
+        }
+        const height = 128 + (h % 36); // 128px ~ 163px
+        const tiltRand = (h % 11);
+        let tilt = 0;
+        if (tiltRand === 0) tilt = -1.6;
+        else if (tiltRand === 1) tilt = 1.4;
+        const bg = __spineColorCache[b.id] || SPINE_FALLBACK_PALETTE[h % SPINE_FALLBACK_PALETTE.length];
+        return { width, height, tilt, bg, ink: _contrastInk(bg) };
+      }
+      function renderWoodenBookshelf(visibleBooks, totalFilteredCount) {
+        const availW = Math.max(290, (document.getElementById('tab-books')?.clientWidth || window.innerWidth) - 42);
+        const rows = [];
+        let curRow = [];
+        let curW = 0;
+        let rowIdx = 0;
+        let rowHasFacing = false;
+        visibleBooks.forEach((b, idx) => {
+          const coverSrc = b.coverUrl || getCoverDataUrl(b.title, b.author);
+          const isReadingFacing = b.status === 'reading' && !!coverSrc && !rowHasFacing;
+          const isAccentFacing = !rowHasFacing && !!coverSrc && (rowIdx % 3 === 0) && (curRow.length === 0);
+          const asFacing = isReadingFacing || isAccentFacing;
+          const m = _getSpineMetrics(b, idx);
+          const itemW = asFacing ? 88 : (m.width + 2);
+          if (curRow.length > 0 && curW + itemW > availW) {
+            rows.push(curRow);
+            curRow = [];
+            curW = 0;
+            rowIdx++;
+            rowHasFacing = false;
+          }
+          if (asFacing) rowHasFacing = true;
+          curRow.push({ b, coverSrc, asFacing, m });
+          curW += itemW;
+        });
+        if (curRow.length > 0) rows.push(curRow);
+
+        const rowsHtml = rows.map((row, rIdx) => {
+          const isLastRow = rIdx === rows.length - 1;
+          const booksHtml = row.map((item, i) => {
+            const { b, coverSrc, asFacing, m } = item;
+            if (asFacing && coverSrc) {
+              return `<button type="button" data-open-book="${b.id}" class="rs-facing" title="${escapeHtml(b.title)}" aria-label="${escapeHtml(b.title)}">
+                <img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(b.title)}" loading="lazy" />
+                ${b.status === 'reading' ? '<span class="rs-facing-badge">읽는 중</span>' : ''}
+              </button>`;
+            }
+            if (coverSrc && !__spineColorCache[b.id]) {
+              setTimeout(() => _extractCoverDominantColor(b.id, coverSrc), 10 + (rIdx * 30) + i * 12);
+            } else if (!b.coverUrl && !coverSrc) {
+              setTimeout(() => queueAutoBookCover(b, `s:${b.id}`, 'hidden'), 40 + (rIdx * 40) + i * 20);
+            }
+            const tiltStyle = (isLastRow && i === row.length - 1 && row.length >= 2) ? -4.5 : m.tilt;
+            const authorShort = (b.author && b.author !== '작가 미상') ? String(b.author).split(/[ ,(/]/)[0] : '';
+            return `<button type="button" data-open-book="${b.id}" data-spine-book="${b.id}" class="rs-spine" title="${escapeHtml(b.title)}${b.totalPages ? ' (' + b.totalPages + '쪽)' : ''}" aria-label="${escapeHtml(b.title)}" style="width:${m.width}px; height:${m.height}px; background-color:${m.bg}; color:${m.ink}; transform:rotate(${tiltStyle}deg);">
+              ${b.status === 'reading' ? '<span class="rs-ribbon"></span>' : ''}
+              <span class="rs-spine-title">${escapeHtml(b.title)}</span>
+              ${authorShort ? `<span class="rs-spine-author">${escapeHtml(authorShort)}</span>` : ''}
+              ${b.status === 'completed' ? '<span class="rs-done-dot" aria-hidden="true"></span>' : ''}
+            </button>`;
+          }).join('');
+          return `<div class="rs-row"><div class="rs-back hide-scrollbar">${booksHtml}</div><div class="rs-plank"></div></div>`;
+        }).join('');
+
+        return `
+          <div class="rs-case">
+            ${rowsHtml}
+            <div class="rs-case-footer">
+              <span>표시 중 ${visibleBooks.length.toLocaleString()}권 / 총 ${totalFilteredCount.toLocaleString()}권</span>
+              <span>두께 = 쪽수 비례 · 탭하면 상세 보기</span>
+            </div>
+          </div>`;
       }
 
       function renderBooks() {
@@ -2974,8 +3366,17 @@
           wishlist: 'bg-amberwarm-50 text-amberwarm-600',
         };
 
+        const viewMode = getBooksViewMode();
+        document.querySelectorAll('[data-books-view]').forEach(btn => {
+          const act = btn.dataset.booksView === viewMode;
+          btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold transition flex items-center gap-1 ${
+            act ? 'bg-forest-500 text-white shadow-sm' : 'text-ink-500 hover:text-ink-800'
+          }`;
+        });
+
         const container = document.getElementById('booksListContainer');
         if (filtered.length === 0) {
+          container.className = 'grid grid-cols-1 gap-2.5';
           container.innerHTML = `
             <div class="bg-paper rounded-2xl p-8 text-center border border-dashed border-ink-200">
               <p class="text-2xl mb-2">📖</p>
@@ -2988,8 +3389,22 @@
         const visibleBooks = filtered.slice(0, booksDisplayLimit);
         const remainingBooks = filtered.length - visibleBooks.length;
         const moreBtnHtml = remainingBooks > 0
-          ? `<button type="button" id="booksLoadMoreBtn" class="w-full py-3 mt-1 rounded-2xl bg-paper border border-ink-200 text-xs font-bold text-ink-600 hover:bg-ink-50 active:scale-[0.99] transition">더 보기 (남은 ${remainingBooks.toLocaleString()}권)</button>`
+          ? `<button type="button" id="booksLoadMoreBtn" class="w-full py-3 mt-2 rounded-2xl bg-paper border border-ink-200 text-xs font-bold text-ink-600 hover:bg-ink-50 active:scale-[0.99] transition">더 보기 (남은 ${remainingBooks.toLocaleString()}권)</button>`
           : '';
+        if (viewMode === 'shelf') {
+          container.className = 'space-y-2.5';
+          container.innerHTML = renderWoodenBookshelf(visibleBooks, filtered.length) + moreBtnHtml;
+          const loadMoreBtnShelf = document.getElementById('booksLoadMoreBtn');
+          if (loadMoreBtnShelf) {
+            loadMoreBtnShelf.addEventListener('click', () => {
+              booksDisplayLimit += 60;
+              renderBooks();
+              if (window.lucide) lucide.createIcons();
+            });
+          }
+          return;
+        }
+        container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5';
         container.innerHTML = visibleBooks.map(b => {
           const col = getColorMeta(b.color);
           const prog = b.totalPages > 0 ? Math.min(100, Math.round((b.currentPage / b.totalPages) * 100)) : 0;
@@ -3827,7 +4242,7 @@
           coverUrl: (prefill && prefill.coverUrl) || '',
           summary: (prefill && prefill.summary) || '',
           category: '그림책', color: 'emerald',
-          status: 'reading', totalPages: (prefill && prefill.totalPages) || 40,
+          status: (prefill && prefill.status) || 'reading', totalPages: (prefill && prefill.totalPages) || 40,
           currentPage: 0, rating: 0,
           minutes: 0, startedAt: todayISO(), completedAt: ''
         };
@@ -3903,7 +4318,7 @@
               <div>
                 <label class="block text-xs font-bold text-ink-700 mb-1.5">상태</label>
                 <select name="status" class="w-full border border-ink-200 rounded-xl px-3 py-2.5 text-sm bg-paper">
-                  <option value="reading" ${b.status === 'reading' ? 'selected' : ''}>읽는 중</option>
+                  <option value="reading" ${(!b.status || b.status === 'reading') ? 'selected' : ''}>읽는 중</option>
                   <option value="completed" ${b.status === 'completed' ? 'selected' : ''}>완독!</option>
                   <option value="wishlist" ${b.status === 'wishlist' ? 'selected' : ''}>읽고 싶어요</option>
                 </select>
@@ -4601,8 +5016,8 @@
             htmlOut += `</div></div>`;
           }
 
-          if (!isbnMode && shelfMatches.length === 0 && recMatches.length === 0) {
-            htmlOut += `<div class="rounded-2xl bg-cream p-5 text-center border border-dashed border-ink-200"><p class="text-xs font-bold text-ink-700">‘${escapeHtml(q)}’ 검색 결과가 없어요</p><p class="text-[11px] text-ink-400 mt-1">아래 버튼으로 내 책장에 바로 등록할 수 있어요.</p></div>`;
+          if (!isbnMode) {
+            htmlOut += `<div id="kakaoLiveResults" class="pt-2"><div class="rounded-2xl bg-paper border border-ink-200 p-3 text-xs text-ink-500 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amberwarm-400 animate-pulse shrink-0"></span>카카오 도서 DB에서 ‘${escapeHtml(q)}’ 검색 중...</div></div>`;
           }
 
           htmlOut += `
@@ -4627,6 +5042,89 @@
             addBtn.addEventListener('click', () => {
               openBookFormModal(null, isbnMode ? { isbn: cleanIsbn } : { title: q });
             });
+          }
+
+          // Real-time Kakao Book DB search via Cloudflare Worker (/search with fallback to /?q=)
+          if (!isbnMode && q.length >= 1) {
+            const reqToken = (window.__kakaoSearchToken = (window.__kakaoSearchToken || 0) + 1);
+            (async () => {
+              const box = document.getElementById('kakaoLiveResults');
+              if (!box) return;
+              const workerBase = getWorkerUrl() || DEFAULT_WORKER_URL;
+              let items = [];
+              let usedFallback = false;
+              try {
+                const r = await fetch(`${workerBase}/search?q=${encodeURIComponent(q)}&size=15`);
+                if (r.ok) {
+                  const d = await r.json().catch(() => null);
+                  if (d && Array.isArray(d.items)) items = d.items;
+                }
+              } catch (e) {}
+              if (items.length === 0) {
+                try {
+                  const r2 = await fetch(`${workerBase}/?q=${encodeURIComponent(q)}`);
+                  if (r2.ok) {
+                    const d2 = await r2.json().catch(() => null);
+                    if (d2 && d2.ok && d2.title) {
+                      items = [{
+                        title: d2.title,
+                        author: d2.author || '',
+                        publisher: d2.publisher || '',
+                        publishedDate: d2.publishedDate || '',
+                        summary: d2.summary || '',
+                        coverUrl: d2.coverUrl || '',
+                        isbn: d2.isbn || '',
+                        totalPages: Number(d2.pages) || 0,
+                      }];
+                      usedFallback = true;
+                    }
+                  }
+                } catch (e) {}
+              }
+              if (reqToken !== window.__kakaoSearchToken) return;
+              const liveBox = document.getElementById('kakaoLiveResults');
+              if (!liveBox) return;
+              if (items.length === 0) {
+                liveBox.innerHTML = `<div class="rounded-2xl bg-cream p-3.5 text-center border border-dashed border-ink-200"><p class="text-[11px] font-semibold text-ink-600">카카오 도서 DB에서 ‘${escapeHtml(q)}’ 결과를 찾지 못했어요</p><p class="text-[10px] text-ink-400 mt-0.5">아래 버튼으로 직접 새 책을 등록할 수 있어요.</p></div>`;
+                return;
+              }
+              liveBox.innerHTML = `
+                <p class="text-[11px] font-bold text-amberwarm-700 mb-1.5 flex items-center gap-1">
+                  <span>카카오 도서 검색 결과 (${items.length}건)</span>
+                  ${usedFallback ? '<span class="text-[10px] font-normal text-ink-400">· Worker 업데이트 시 최대 15건 표시</span>' : ''}
+                </p>
+                <div class="space-y-1.5">
+                  ${items.map((it, idx) => `
+                    <button type="button" data-kakao-pick="${idx}" class="w-full text-left flex items-center gap-2.5 p-2 rounded-2xl bg-paper border border-ink-100 hover:bg-cream active:scale-[0.99] transition">
+                      ${it.coverUrl
+                        ? `<img src="${escapeHtml(it.coverUrl)}" alt="${escapeHtml(it.title)}" loading="lazy" class="w-10 h-14 object-cover rounded-lg border border-ink-200/80 shrink-0 bg-ink-100" />`
+                        : `<div class="w-10 h-14 rounded-lg bg-ink-100 text-ink-400 flex items-center justify-center text-xs shrink-0">책</div>`
+                      }
+                      <div class="flex-1 min-w-0">
+                        <p class="text-xs font-bold text-ink-900 truncate">${escapeHtml(it.title)}</p>
+                        <p class="text-[10px] text-ink-500 truncate mt-0.5">${escapeHtml(it.author || '저자 정보 없음')}${it.publisher ? ' · ' + escapeHtml(it.publisher) : ''}</p>
+                        <p class="text-[10px] text-ink-400 truncate mt-0.5">${it.publishedDate ? escapeHtml(it.publishedDate) : ''}${it.isbn ? (it.publishedDate ? ' · ' : '') + 'ISBN ' + escapeHtml(it.isbn) : ''}</p>
+                      </div>
+                      <span class="shrink-0 px-2 py-1 rounded-xl bg-forest-50 text-forest-700 border border-forest-200 text-[10px] font-bold">선택</span>
+                    </button>
+                  `).join('')}
+                </div>`;
+              liveBox.querySelectorAll('[data-kakao-pick]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                  const picked = items[Number(btn.dataset.kakaoPick)];
+                  if (!picked) return;
+                  openBookFormModal(null, {
+                    title: picked.title || '',
+                    author: picked.author || '',
+                    isbn: cleanIsbnInput(picked.isbn || ''),
+                    coverUrl: picked.coverUrl || '',
+                    summary: picked.summary || '',
+                    totalPages: Number(picked.totalPages) || 40,
+                    status: 'reading',
+                  });
+                });
+              });
+            })();
           }
 
           // Optional public Google Books ISBN lookup (graceful fallback)
@@ -4697,6 +5195,8 @@
               if (cleaned) {
                 voiceText.textContent = cleaned;
                 inputEl.value = cleaned;
+                clearTimeout(window.__searchLiveTimer);
+                window.__searchLiveTimer = setTimeout(() => runSearch(cleaned), 320);
               }
             };
             rec.onerror = () => {
@@ -4738,6 +5238,11 @@
         }
 
         document.getElementById('searchModalSubmitBtn').addEventListener('click', () => runSearch());
+        inputEl.addEventListener('input', () => {
+          const val = String(inputEl.value || '').trim();
+          clearTimeout(window.__searchLiveTimer);
+          window.__searchLiveTimer = setTimeout(() => runSearch(val), 280);
+        });
         inputEl.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
@@ -5560,6 +6065,21 @@
       document.getElementById('bookSearchInput').addEventListener('input', e => {
         bookSearchQuery = e.target.value;
         renderBooks();
+      });
+      document.addEventListener('click', ev => {
+        const vb = ev.target.closest && ev.target.closest('[data-books-view]');
+        if (!vb) return;
+        if (!state.settings) state.settings = {};
+        state.settings.booksViewMode = vb.dataset.booksView;
+        saveState();
+        renderBooks();
+        if (window.lucide) lucide.createIcons();
+      });
+      let _shelfResizeTimer = null;
+      window.addEventListener('resize', () => {
+        if (activeTab !== 'books' || getBooksViewMode() !== 'shelf') return;
+        clearTimeout(_shelfResizeTimer);
+        _shelfResizeTimer = setTimeout(() => { renderBooks(); }, 180);
       });
 
       document.getElementById('calPrevBtn').addEventListener('click', () => {
