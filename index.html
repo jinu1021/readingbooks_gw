@@ -548,7 +548,7 @@
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="headerInboxBtn" type="button" aria-label="쪽지함" class="relative w-10 h-10 rounded-2xl bg-paper border border-ink-200 text-ink-700 flex items-center justify-center shadow-sm active:scale-95 transition">
+        <button id="headerInboxBtn" type="button" aria-label="건의함" class="relative w-10 h-10 rounded-2xl bg-paper border border-ink-200 text-ink-700 flex items-center justify-center shadow-sm active:scale-95 transition">
           <i data-lucide="mail" class="w-4 h-4"></i>
           <span id="headerUnreadBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-coral-500 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
         </button>
@@ -878,7 +878,7 @@
         <!-- 한글책 단계별 보기 Matrix Table (Screenshot 2) -->
         <div id="koMatrixCard" class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100">
           <div class="flex items-center justify-between mb-2.5">
-            <h3 class="text-sm font-extrabold text-ink-900">한글책 단계별 보기</h3>
+            <h3 id="levelMatrixTitle" class="text-sm font-extrabold text-ink-900">한글책 단계별 보기</h3>
             <span id="matrixUnitLabel" class="text-[11px] font-semibold text-ink-500">(단위: 쪽)</span>
           </div>
           <div id="levelMatrixContainer" class="overflow-x-auto -mx-1 px-1"></div>
@@ -1000,57 +1000,30 @@
         </div>
         <h2 class="text-lg font-extrabold text-ink-900">설정</h2>
 
-        <!-- Account / Membership / Admin Card -->
+        <!-- 1. Account / Logout Card -->
         <div id="platformAccountCard" class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <p id="acctStatusTitle" class="text-sm font-extrabold text-ink-900">건우 기존 책장</p>
+              <p id="acctStatusTitle" class="text-sm font-extrabold text-ink-900">우리 아이 책장</p>
               <p id="acctStatusSub" class="text-[11px] text-ink-500 truncate">회원가입/로그인 시 자녀별 독립 책장이 클라우드에 저장돼요</p>
             </div>
             <span id="acctRoleBadge" class="shrink-0 px-2 py-0.5 rounded-full bg-ink-100 text-ink-600 text-[10px] font-bold">게스트</span>
           </div>
           <div id="acctActionBtns" class="flex flex-wrap gap-1.5">
             <button type="button" id="openLoginBtn" class="px-3 py-2 rounded-xl bg-forest-500 text-white text-xs font-bold active:scale-95 transition">로그인 / 회원가입</button>
-            <button type="button" id="openInboxFromSettingsBtn" class="px-3 py-2 rounded-xl bg-paper border border-ink-200 text-ink-700 text-xs font-bold active:scale-95 transition">쪽지함</button>
-            
           </div>
         </div>
 
-        <!-- Bulk PDF Import / Export (Matching Sample Format) -->
-        <div id="bulkPdfCard" class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100 space-y-3">
-          <div>
-            <p class="text-sm font-extrabold text-ink-900">완독리스트 PDF 업로드 · 다운로드</p>
-            <p class="text-[11px] text-ink-500 mt-0.5">샘플 양식(번호·단계·책제목·작가·출판사·쪽수·읽은날짜) 그대로 업로드하거나 일괄 PDF로 내려받아요</p>
-          </div>
-          <div class="flex flex-wrap gap-1.5">
-            <label class="px-3 py-2 rounded-xl bg-forest-500 text-white text-xs font-bold cursor-pointer active:scale-95 transition">
-              PDF 업로드 (자동 책장 생성)
-              <input id="bulkPdfUploadInput" type="file" accept="application/pdf,.pdf" class="hidden" />
-            </label>
-            <button type="button" data-export-pdf="ko" class="px-3 py-2 rounded-xl bg-[#065F46] text-white text-xs font-bold active:scale-95 transition">한글책 PDF</button>
-            <button type="button" data-export-pdf="en" class="px-3 py-2 rounded-xl bg-[#1E40AF] text-white text-xs font-bold active:scale-95 transition">영어책 PDF</button>
-            <button type="button" data-export-pdf="all" class="px-3 py-2 rounded-xl bg-ink-100 text-ink-700 text-xs font-bold active:scale-95 transition">전체 PDF</button>
-          </div>
-          <p id="bulkPdfStatus" class="hidden text-[11px] font-semibold text-forest-700 bg-forest-50 border border-forest-200 rounded-xl px-3 py-2"></p>
+        <!-- 2. Monthly Reading Goal Card -->
+        <div class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100">
+          <h3 class="text-sm font-extrabold text-ink-900 mb-2">독서 목표 설정</h3>
+          <button type="button" id="settingsGoalBtn" class="w-full p-3 rounded-2xl bg-cream border border-ink-200 flex items-center justify-between text-left active:scale-[0.99] transition">
+            <div><p class="text-xs font-bold text-ink-900">이번 달 독서 목표 설정</p><p id="settingsGoalSub" class="text-[11px] text-ink-500">현재 목표 25권</p></div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-ink-400"></i>
+          </button>
         </div>
 
-        
-        <!-- Add to Home Screen (iOS Safari / Android Chrome) -->
-        <div id="addToHomeScreenCard" class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <p class="text-sm font-extrabold text-ink-900">홈 화면에 앱 추가하기</p>
-              <p id="a2hsSubText" class="text-[11px] text-ink-500 mt-0.5">스마트폰 홈 화면에 바로가기 아이콘을 만들어 빠르게 열어요</p>
-            </div>
-            <span class="shrink-0 w-9 h-9 rounded-2xl bg-forest-50 text-forest-700 border border-forest-200 flex items-center justify-center text-lg">📲</span>
-          </div>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" id="a2hsActionBtn" class="flex-1 py-2.5 px-3 rounded-xl bg-forest-500 hover:bg-forest-600 text-white text-xs font-extrabold active:scale-95 transition">홈 화면에 바로가기 추가</button>
-          </div>
-          <div id="a2hsGuideBox" class="hidden rounded-2xl bg-cream border border-ink-200/80 p-3 text-[11px] text-ink-700 space-y-1.5"></div>
-        </div>
-
-        <!-- Appearance / Dark Mode -->
+        <!-- 3. Appearance / Dark Mode Card -->
         <div class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-ink-100 text-ink-700 flex items-center justify-center">
@@ -1068,7 +1041,22 @@
           </div>
         </div>
 
-        <!-- Child Profiles Management -->
+        <!-- 4. Add to Home Screen Card -->
+        <div id="addToHomeScreenCard" class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-extrabold text-ink-900">홈 화면에 앱 추가하기</p>
+              <p id="a2hsSubText" class="text-[11px] text-ink-500 mt-0.5">스마트폰 홈 화면에 바로가기 아이콘을 만들어 빠르게 열어요</p>
+            </div>
+            <span class="shrink-0 w-9 h-9 rounded-2xl bg-forest-50 text-forest-700 border border-forest-200 flex items-center justify-center text-lg">📲</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" id="a2hsActionBtn" class="flex-1 py-2.5 px-3 rounded-xl bg-forest-500 hover:bg-forest-600 text-white text-xs font-extrabold active:scale-95 transition">홈 화면에 바로가기 추가</button>
+          </div>
+          <div id="a2hsGuideBox" class="hidden rounded-2xl bg-cream border border-ink-200/80 p-3 text-[11px] text-ink-700 space-y-1.5"></div>
+        </div>
+
+        <!-- 5. Child Profiles Management -->
         <div class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100 space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-extrabold text-ink-900">아이 프로필 관리</h3>
@@ -1080,8 +1068,8 @@
             <p class="text-xs font-bold text-ink-700 mb-2">새 아이 프로필 추가</p>
             <form id="settingsAddChildForm" class="space-y-2.5">
               <div class="flex gap-2">
-                <input name="name" type="text" required placeholder="이름 (예: 서준)" class="flex-1 border border-ink-200 rounded-xl px-3 py-2 text-xs" />
-                <input name="birthYear" type="number" min="2005" max="2026" value="2019" placeholder="출생연도" class="w-24 border border-ink-200 rounded-xl px-3 py-2 text-xs" />
+                <input name="name" type="text" required placeholder="이름 (예: 서준)" class="flex-1 min-w-0 border border-ink-200 rounded-xl px-3 py-2 text-xs" />
+                <input name="birthYear" type="number" min="2005" max="2026" placeholder="출생년도 (예: 2019)" class="w-32 shrink-0 border border-ink-200 rounded-xl px-3 py-2 text-xs" />
               </div>
               <div id="settingsEmojiPicker" class="grid grid-cols-6 gap-1.5"></div>
               <button type="submit" class="w-full py-2.5 rounded-xl bg-forest-500 text-white text-xs font-bold active:scale-[0.99] transition">프로필 추가하기</button>
@@ -1089,13 +1077,23 @@
           </div>
         </div>
 
-        <!-- Goal & Backup -->
-        <div class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100 space-y-2">
-          <h3 class="text-sm font-extrabold text-ink-900 mb-2">독서 목표 & 데이터 관리</h3>
-          <button type="button" id="settingsGoalBtn" class="w-full p-3 rounded-2xl bg-cream border border-ink-200 flex items-center justify-between text-left active:scale-[0.99] transition">
-            <div><p class="text-xs font-bold text-ink-900">이번 달 독서 목표 설정</p><p id="settingsGoalSub" class="text-[11px] text-ink-500">현재 목표 25권</p></div>
-            <i data-lucide="chevron-right" class="w-4 h-4 text-ink-400"></i>
-          </button>
+        <!-- 6. Data Management (PDF Upload/Download unified + JSON backup/reset) -->
+        <div class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100 space-y-2.5">
+          <h3 class="text-sm font-extrabold text-ink-900 mb-1">데이터 관리</h3>
+          <div id="bulkPdfCard" class="p-3 rounded-2xl bg-cream border border-ink-200 space-y-2">
+            <div>
+              <p class="text-xs font-bold text-ink-900">완독리스트 PDF 업로드 · 다운로드</p>
+              <p class="text-[11px] text-ink-500 mt-0.5">샘플 양식(번호·단계·책제목·작가·출판사·쪽수·읽은날짜)으로 업로드하거나 전체 PDF로 내려받아요</p>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <label class="py-2.5 px-2 rounded-xl bg-forest-500 text-white text-xs font-bold text-center cursor-pointer active:scale-95 transition">
+                PDF 업로드
+                <input id="bulkPdfUploadInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+              </label>
+              <button type="button" data-export-pdf="all" class="py-2.5 px-2 rounded-xl bg-ink-800 text-white text-xs font-bold active:scale-95 transition">전체 PDF 다운로드</button>
+            </div>
+            <p id="bulkPdfStatus" class="hidden text-[11px] font-semibold text-forest-700 bg-forest-50 border border-forest-200 rounded-xl px-3 py-2"></p>
+          </div>
           <button type="button" id="settingsExportBtn" class="w-full p-3 rounded-2xl bg-cream border border-ink-200 flex items-center justify-between text-left active:scale-[0.99] transition">
             <div><p class="text-xs font-bold text-ink-900">데이터 백업 (JSON 내보내기)</p><p class="text-[11px] text-ink-500">모든 독서 기록을 파일로 저장</p></div>
             <i data-lucide="download" class="w-4 h-4 text-forest-600"></i>
@@ -1106,7 +1104,7 @@
             <input id="settingsImportInput" type="file" accept=".json,application/json" class="hidden" />
           </label>
           <button type="button" id="settingsResetBtn" class="w-full p-3 rounded-2xl bg-coral-50 border border-coral-200/70 flex items-center justify-between text-left active:scale-[0.99] transition">
-            <div><p class="text-xs font-bold text-coral-500">초기 데이터로 복원</p><p class="text-[11px] text-coral-500/80">건우(2019년생) 기본 기록만 남기고 초기화</p></div>
+            <div><p class="text-xs font-bold text-coral-500">초기 데이터로 복원</p><p class="text-[11px] text-coral-500/80">아이 프로파일만 남기고 초기화</p></div>
             <i data-lucide="rotate-ccw" class="w-4 h-4 text-coral-500"></i>
           </button>
         </div>
@@ -1170,7 +1168,7 @@
         { id: 'violet', bg: '#7C3AED', light: '#EDE9FE' },
         { id: 'teal', bg: '#0D9488', light: '#CCFBF1' },
       ];
-      const AVATAR_EMOJIS = ['👦', '👧', '🧒', '👶', '🐻', '🐰', '🦊', '🐱', '🐶', '🐼', '🦁', '🐯', '🐸', '🐧', '🦄', '🦖', '🐳', '🐥', '🦋', '🌟', '🚀', '⚽', '🎨', '📚', '🐨', '🐹', '🐵', '🦉', '🐢', '🐬', '🦕', '🐝', '🐞', '🌈', '⭐', '⚡', '🎸', '🏀', '⚾', '🎮', '🧩', '🚲', '✈️', '👑', '🍀', '🍎', '🍓', '🍩'];
+      const AVATAR_EMOJIS = window.__AVATAR_EMOJIS__ = ['👦', '👧', '🧒', '👶', '🐻', '🐰', '🦊', '🐱', '🐶', '🐼', '🦁', '🐯', '🐸', '🐧', '🦄', '🦖', '🐳', '🐥', '🦋', '🌟', '🚀', '⚽', '🎨', '📚', '🐨', '🐹', '🐵', '🦉', '🐢', '🐬', '🦕', '🐝', '🐞', '🌈', '⭐', '⚡', '🎸', '🏀', '⚾', '🎮', '🧩', '🚲', '✈️', '👑', '🍀', '🍎', '🍓', '🍩'];
 
       function todayISO() {
         const d = new Date();
@@ -2637,7 +2635,7 @@
 
         const myPages = new Array(12).fill(0);
         const myBooks = new Array(12).fill(0);
-        const LEVEL_ROWS = ['JK10', 'JK9', 'JK8', 'JK7', 'JK6', 'JK5', 'JK4', 'JK3', 'JK2', 'JK1', 'J-'];
+        const LEVEL_ROWS = acLang === 'en' ? ['E10', 'E9', 'E8', 'E7', 'E6', 'E5', 'E4', 'E3', 'E2', 'E1', 'E0', '미지정'] : ['K10', 'K9', 'K8', 'K7', 'K6', 'K5', 'K4', 'K3', 'K2', 'K1', '미지정'];
         const matrix = {};
         LEVEL_ROWS.forEach(lv => { matrix[lv] = new Array(12).fill(0); });
 
@@ -2650,8 +2648,16 @@
           myBooks[mIdx] += 1;
 
           const bk = bookById.get(l.bookId);
-          let lv = (bk && bk.level ? String(bk.level).trim().toUpperCase() : 'J-');
-          if (lv === 'JK-' || lv === '' || !matrix[lv]) lv = 'J-';
+          let rawLv = (bk && bk.level ? String(bk.level).trim().toUpperCase() : '');
+          let lv = '미지정';
+          if (acLang === 'en') {
+            if (/^E\d+$/.test(rawLv)) lv = rawLv;
+            else if (/^J\d+$/.test(rawLv)) lv = 'E' + rawLv.slice(1);
+          } else {
+            if (/^K\d+$/.test(rawLv)) lv = rawLv;
+            else if (/^JK\d+$/.test(rawLv)) lv = 'K' + rawLv.slice(2);
+          }
+          if (!matrix[lv]) lv = '미지정';
           matrix[lv][mIdx] += acMetric === 'pages' ? pg : 1;
         });
 
@@ -2821,7 +2827,8 @@
         const koCard = document.getElementById('koMatrixCard');
         const engCard = document.getElementById('engDistCard');
         const engMonthlyCard = document.getElementById('engDistMonthlyCard');
-        if (koCard) koCard.classList.toggle('hidden', acLang !== 'ko');
+        if (koCard) koCard.classList.remove('hidden');
+        const _lmt = document.getElementById('levelMatrixTitle'); if (_lmt) _lmt.textContent = acLang === 'en' ? '영어책 단계별 보기' : '한글책 단계별 보기';
         if (engCard) engCard.classList.toggle('hidden', acLang !== 'en');
         if (engMonthlyCard) engMonthlyCard.classList.toggle('hidden', acLang !== 'en');
 
@@ -3158,7 +3165,7 @@
           return `
             <div class="p-3 rounded-2xl border flex items-center justify-between gap-2 ${active ? 'bg-forest-50 border-forest-500' : 'bg-cream border-ink-200'}">
               <button type="button" data-settings-pick-child="${c.id}" class="flex-1 flex items-center gap-2.5 text-left min-w-0">
-                <span class="text-2xl shrink-0">${c.emoji}</span>
+                <span class="text-2xl shrink-0">${(c.emoji && c.emoji !== "undefined") ? c.emoji : ((c.avatar && c.avatar !== "undefined") ? c.avatar : "🧒")}</span>
                 <div class="min-w-0">
                   <p class="text-sm font-bold text-ink-900 truncate">${escapeHtml(c.name)} <span class="text-xs font-normal text-ink-500">${formatBirthYear(c)}</span></p>
                   <p class="text-[11px] text-ink-500">월간 목표 ${c.monthlyGoal}권${active ? ' · 선택됨' : ''}</p>
@@ -3192,7 +3199,8 @@
           return;
         }
         const child = getActiveChild();
-        document.getElementById('headerChildName').textContent = `${child.emoji} ${child.name}의 독서노트`;
+        const _safeEm = (child.emoji && child.emoji !== 'undefined') ? child.emoji : ((child.avatar && child.avatar !== 'undefined') ? child.avatar : ((JSON.parse(localStorage.getItem('gw_platform_user_v1') || 'null') || {}).avatar || '🧒'));
+        document.getElementById('headerChildName').textContent = `${_safeEm} ${child.name}의 독서노트`;
         document.getElementById('headerChildMeta').textContent = `${formatBirthYear(child)} · 이번 달 목표 ${child.monthlyGoal}권`;
       }
 
@@ -7019,7 +7027,6 @@
           badgeEl.className = 'shrink-0 px-2 py-0.5 rounded-full bg-amberwarm-400 text-ink-900 text-[10px] font-extrabold';
           btnsEl.innerHTML = `
             <button type="button" id="openAdminBtn" class="px-3 py-2 rounded-xl bg-amberwarm-400 text-ink-900 text-xs font-extrabold active:scale-95 transition">관리자 페이지</button>
-            <button type="button" id="openInboxFromSettingsBtn" class="px-3 py-2 rounded-xl bg-paper border border-ink-200 text-ink-700 text-xs font-bold active:scale-95 transition">쪽지함</button>
             <button type="button" id="platformLogoutBtn" class="px-3 py-2 rounded-xl bg-coral-50 text-coral-500 border border-coral-200 text-xs font-bold active:scale-95 transition">로그아웃</button>`;
         } else if (u && loggedIn) {
           titleEl.textContent = `${u.avatar || '🧒'} ${u.childName || u.username} (${u.username})`;
@@ -7027,7 +7034,6 @@
           badgeEl.textContent = '회원';
           badgeEl.className = 'shrink-0 px-2 py-0.5 rounded-full bg-forest-500 text-white text-[10px] font-bold';
           btnsEl.innerHTML = `
-            <button type="button" id="openInboxFromSettingsBtn" class="px-3 py-2 rounded-xl bg-forest-500 text-white text-xs font-bold active:scale-95 transition">관리자와 쪽지함</button>
             <button type="button" id="platformLogoutBtn" class="px-3 py-2 rounded-xl bg-coral-50 text-coral-500 border border-coral-200 text-xs font-bold active:scale-95 transition">로그아웃</button>`;
         }
 
@@ -7189,9 +7195,8 @@
           <form id="paSignupForm" class="space-y-3">
             <div>
               <p class="text-[11px] font-bold text-ink-700 mb-1.5">아이 아이콘 선택</p>
-              <div id="paEmojiGrid" class="grid grid-cols-6 gap-1.5">
-                ${SIGNUP_EMOJIS.map(em => `<button type="button" data-pa-emoji="${em}" class="h-10 rounded-xl border text-lg flex items-center justify-center transition ${em === pickedEmoji ? 'bg-forest-50 border-2 border-forest-500' : 'bg-cream border-ink-200'}">${em}</button>`).join('')}
-              </div>
+              <div id="paEmojiGrid" class="grid grid-cols-6 gap-1.5"></div>
+              <button type="button" id="paToggleMoreEmojis" class="mt-1.5 w-full py-1.5 rounded-xl border border-ink-200 bg-cream text-ink-600 text-[11px] font-bold active:scale-[0.99] transition"></button>
             </div>
             <input name="username" required minlength="2" placeholder="사용할 아이디 (ID)" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
             <input name="password" type="password" required minlength="4" placeholder="비밀번호 (4자 이상)" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
@@ -7207,15 +7212,23 @@
             <p id="paErr" class="hidden text-xs font-semibold text-coral-500"></p>
             <button type="submit" class="w-full py-3 rounded-2xl bg-forest-500 text-white text-sm font-extrabold">우리 아이 빈 책장 만들기</button>
           </form>`;
-        body.querySelectorAll('[data-pa-emoji]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            pickedEmoji = btn.dataset.paEmoji;
-            body.querySelectorAll('[data-pa-emoji]').forEach(b => {
-              const act = b.dataset.paEmoji === pickedEmoji;
-              b.className = `h-10 rounded-xl border text-lg flex items-center justify-center transition ${act ? 'bg-forest-50 border-2 border-forest-500' : 'bg-cream border-ink-200'}`;
+        const _allPaEmojis = (Array.isArray(window.__AVATAR_EMOJIS__) && window.__AVATAR_EMOJIS__.length) ? window.__AVATAR_EMOJIS__ : SIGNUP_EMOJIS;
+        let _paShowAll = false;
+        const _paGrid = body.querySelector('#paEmojiGrid');
+        const _paToggle = body.querySelector('#paToggleMoreEmojis');
+        function _drawPaEmojis() {
+          const list = _paShowAll ? _allPaEmojis : _allPaEmojis.slice(0, 12);
+          _paGrid.innerHTML = list.map(em => `<button type="button" data-pa-emoji="${em}" class="h-10 rounded-xl border text-lg flex items-center justify-center transition ${em === pickedEmoji ? 'bg-forest-50 border-2 border-forest-500' : 'bg-cream border-ink-200'}">${em}</button>`).join('');
+          if (_paToggle) _paToggle.textContent = _paShowAll ? '간단히 보기' : `아이콘 더보기 (${_allPaEmojis.length}개)`;
+          _paGrid.querySelectorAll('[data-pa-emoji]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              pickedEmoji = btn.dataset.paEmoji;
+              _drawPaEmojis();
             });
           });
-        });
+        }
+        if (_paToggle) _paToggle.addEventListener('click', () => { _paShowAll = !_paShowAll; _drawPaEmojis(); });
+        _drawPaEmojis();
         body.querySelector('#paSignupForm').addEventListener('submit', async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
@@ -7254,16 +7267,19 @@
         const ov = createOverlay('platformInboxOverlay', `
           <div class="bg-paper rounded-3xl w-full max-w-md max-h-[82dvh] flex flex-col shadow-2xl border border-ink-200 overflow-hidden">
             <div class="px-5 py-3.5 border-b border-ink-100 flex items-center justify-between shrink-0">
-              <h3 class="text-base font-extrabold text-ink-900">쪽지함</h3>
-              <button type="button" id="ibClose" class="w-8 h-8 rounded-full bg-ink-100 text-ink-600 flex items-center justify-center">✕</button>
+              <div>
+                <h3 class="text-base font-extrabold text-ink-900">건의함</h3>
+                ${isAdm ? '' : '<p class="text-[11px] text-ink-500 mt-0.5">기능 개선이 필요한 내용을 관리자에게 전달해 주세요.</p>'}
+              </div>
+              <button type="button" id="ibClose" class="w-8 h-8 rounded-full bg-ink-100 text-ink-600 flex items-center justify-center shrink-0">✕</button>
             </div>
-            ${isAdm ? `<div class="px-4 py-2 border-b border-ink-100 shrink-0"><input id="ibToInput" value="${esc(initialToUserId)}" placeholder="받는 회원 ID (관리자 페이지에서 선택 가능)" class="w-full border border-ink-200 rounded-xl px-3 py-2 text-xs" /></div>` : ''}
+            ${isAdm ? `<div class="px-4 py-2 border-b border-ink-100 shrink-0"><input id="ibToInput" value="${esc(initialToUserId)}" placeholder="받는 회원 ID (관리자 페이지에서 선택 가능)" class="w-full min-w-0 border border-ink-200 rounded-xl px-3 py-2 text-sm" /></div>` : ''}
             <div id="ibList" class="p-4 overflow-y-auto flex-1 space-y-2 text-xs">
-              <p class="text-center text-ink-400 py-8">쪽지를 불러오는 중...</p>
+              <p class="text-center text-ink-400 py-8">건의 내용을 불러오는 중...</p>
             </div>
-            <form id="ibSendForm" class="p-3 border-t border-ink-100 flex gap-2 shrink-0">
-              <input id="ibText" required placeholder="${isAdm ? '회원에게 보낼 쪽지...' : '관리자에게 보낼 쪽지...'}" class="flex-1 border border-ink-200 rounded-xl px-3 py-2 text-xs" />
-              <button type="submit" class="px-4 py-2 rounded-xl bg-forest-500 text-white text-xs font-bold shrink-0">보내기</button>
+            <form id="ibSendForm" class="p-3 border-t border-ink-100 flex items-center gap-2 shrink-0 w-full box-border">
+              <input id="ibText" required placeholder="${isAdm ? '회원에게 보낼 답변...' : '개선이 필요한 내용을 입력해 주세요...'}" class="flex-1 min-w-0 border border-ink-200 rounded-xl px-3 py-2.5 text-sm bg-cream focus:outline-none focus:ring-2 focus:ring-forest-400/40" />
+              <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-forest-500 text-white text-xs font-extrabold shrink-0 whitespace-nowrap active:scale-95 transition">보내기</button>
             </form>
           </div>
         `);
@@ -7385,16 +7401,17 @@
               const y = Math.round((it.transform && it.transform[5]) || 0);
               const x = (it.transform && it.transform[4]) || 0;
               let key = y;
-              for (const k of byY.keys()) { if (Math.abs(k - y) <= 4) { key = k; break; } }
+              for (const k of byY.keys()) { if (Math.abs(k - y) <= 7) { key = k; break; } }
               if (!byY.has(key)) byY.set(key, []);
               byY.get(key).push({ x, s });
             }
-            const lines = Array.from(byY.entries()).sort((a, b) => b[0] - a[0]).map(([, arr]) => arr.sort((a, b) => a.x - b.x).map(o => o.s).join(' ').trim());
-            for (const line of lines) {
-              const m = line.match(/^(\d{1,5})\s+((?:JK|K|J|E)[0-9-]+)\s+(.+?)\s+(\d{1,4})\s+(\d{2})\.\s*(\d{1,2})\.\s*(\d{1,2})(?:\s.*)?$/i);
+            const lines = Array.from(byY.entries()).sort((a, b) => b[0] - a[0]).map(([, arr]) => arr.sort((a, b) => a.x - b.x).map(o => o.s).join(' ').replace(/\s+/g, ' ').trim());
+            for (const rawLine of lines) {
+              const line = rawLine.replace(/\s*\d\s*점\s*$/, '').trim();
+              const m = line.match(/^(\d{1,5})\s*((?:JK|K|J|E)\s*[0-9-]{0,2})\s+(.+?)\s+(\d{1,4})\s+(?:20)?(\d{2})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})(?:\s.*)?$/i);
               if (!m) continue;
-              let rawLv = m[2].toUpperCase();
-              if (rawLv === 'JK-' || rawLv === 'J-') rawLv = '';
+              let rawLv = m[2].replace(/\s+/g, '').toUpperCase();
+              if (rawLv === 'JK-' || rawLv === 'J-' || rawLv === 'K-' || rawLv === 'E-' || rawLv === 'JK' || rawLv === 'J' || rawLv === 'K' || rawLv === 'E') rawLv = '';
               else if (rawLv.startsWith('JK')) rawLv = 'K' + rawLv.slice(2);
               else if (/^J\d+$/.test(rawLv)) rawLv = 'E' + rawLv.slice(1);
               const titleChunk = m[3].trim();
@@ -7404,7 +7421,7 @@
               rows.push({ level: rawLv, title: rawLv ? `[${rawLv}] ${titleChunk}` : titleChunk, pages, date: dateIso, category: isEng ? '영어책' : '그림책' });
             }
           }
-          if (!rows.length) { showSt('샘플 PDF 양식과 일치하는 행을 찾지 못했어요.'); return; }
+          if (!rows.length) { showSt('샘플 PDF 양식과 일치하는 행을 찾지 못했어요. (텍스트가 포함된 완독리스트 PDF인지 확인해 주세요.)'); return; }
           const st = JSON.parse(localStorage.getItem('child_reading_tracker_v2') || 'null');
           if (!st || !Array.isArray(st.books)) return;
           const existingKeys = new Set(st.books.map(b => `${String(b.title).toLowerCase()}|${b.completedAt || b.startedAt || ''}`));
