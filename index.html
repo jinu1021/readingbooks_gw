@@ -3217,18 +3217,48 @@
         const bg = __spineColorCache[b.id] || SPINE_FALLBACK_PALETTE[h % SPINE_FALLBACK_PALETTE.length];
         return { width, height, tilt, bg, ink: _contrastInk(bg) };
       }
+      function _getBookRecentReadKey(b, latestLogByBookId) {
+        const logD = (latestLogByBookId && latestLogByBookId[b.id]) || '';
+        const compD = b.completedAt || '';
+        const startD = b.startedAt || '';
+        // Use the most recent reading-activity date string (YYYY-MM-DD)
+        const bestDate = [logD, compD, startD].filter(Boolean).sort().pop() || '';
+        return bestDate;
+      }
+
       function renderWoodenBookshelf(visibleBooks, totalFilteredCount) {
+        // Map each book to its latest reading log date
+        const latestLogByBookId = {};
+        try {
+          getChildLogs().forEach(l => {
+            if (!l || !l.bookId || !l.date) return;
+            if (!latestLogByBookId[l.bookId] || l.date > latestLogByBookId[l.bookId]) {
+              latestLogByBookId[l.bookId] = l.date;
+            }
+          });
+        } catch (err) {}
+
+        // Sort: 가장 최근 읽은 책부터 먼저, 나중에(오래전에) 읽은 책이 뒤로
+        const sortedBooks = visibleBooks.slice().sort((a, b) => {
+          const da = _getBookRecentReadKey(a, latestLogByBookId);
+          const db = _getBookRecentReadKey(b, latestLogByBookId);
+          if (da !== db) return db.localeCompare(da);
+          // Tie-breaker: currently reading first
+          const ra = a.status === 'reading' ? 1 : 0;
+          const rb = b.status === 'reading' ? 1 : 0;
+          if (ra !== rb) return rb - ra;
+          return String(b.id || '').localeCompare(String(a.id || ''));
+        });
+
         const availW = Math.max(290, (document.getElementById('tab-books')?.clientWidth || window.innerWidth) - 42);
         const rows = [];
         let curRow = [];
         let curW = 0;
         let rowIdx = 0;
-        let rowHasFacing = false;
-        visibleBooks.forEach((b, idx) => {
+        sortedBooks.forEach((b, idx) => {
           const coverSrc = b.coverUrl || getCoverDataUrl(b.title, b.author);
-          const isReadingFacing = b.status === 'reading' && !!coverSrc && !rowHasFacing;
-          const isAccentFacing = !rowHasFacing && !!coverSrc && (rowIdx % 3 === 0) && (curRow.length === 0);
-          const asFacing = isReadingFacing || isAccentFacing;
+          // 현재 읽는 중인 책은 모두 앞표지가 보이도록 진열(페이싱)
+          const asFacing = (b.status === 'reading');
           const m = _getSpineMetrics(b, idx);
           const itemW = asFacing ? 88 : (m.width + 2);
           if (curRow.length > 0 && curW + itemW > availW) {
@@ -3236,9 +3266,7 @@
             curRow = [];
             curW = 0;
             rowIdx++;
-            rowHasFacing = false;
           }
-          if (asFacing) rowHasFacing = true;
           curRow.push({ b, coverSrc, asFacing, m });
           curW += itemW;
         });
@@ -3248,10 +3276,16 @@
           const isLastRow = rIdx === rows.length - 1;
           const booksHtml = row.map((item, i) => {
             const { b, coverSrc, asFacing, m } = item;
-            if (asFacing && coverSrc) {
-              return `<button type="button" data-open-book="${b.id}" class="rs-facing" title="${escapeHtml(b.title)}" aria-label="${escapeHtml(b.title)}">
-                <img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(b.title)}" loading="lazy" />
-                ${b.status === 'reading' ? '<span class="rs-facing-badge">읽는 중</span>' : ''}
+            if (asFacing) {
+              if (!b.coverUrl && !coverSrc) {
+                setTimeout(() => queueAutoBookCover(b, `sf:${b.id}`, 'w-full h-full object-cover block'), 20 + (rIdx * 30) + i * 15);
+              }
+              return `<button type="button" data-open-book="${b.id}" class="rs-facing" title="${escapeHtml(b.title)}" aria-label="${escapeHtml(b.title)}" style="background:${m.bg}; color:${m.ink};">
+                ${coverSrc
+                  ? `<img data-auto-cover-key="sf:${b.id}" src="${escapeHtml(coverSrc)}" alt="${escapeHtml(b.title)}" loading="lazy" />`
+                  : `<div data-auto-cover-key="sf:${b.id}" class="w-full h-full flex flex-col items-center justify-center p-2 text-center"><span class="text-[11px] font-extrabold leading-snug line-clamp-3">${escapeHtml(b.title)}</span><span class="text-[9px] opacity-75 mt-1 truncate max-w-full">${escapeHtml(b.author || '')}</span></div>`
+                }
+                <span class="rs-facing-badge">읽는 중</span>
               </button>`;
             }
             if (coverSrc && !__spineColorCache[b.id]) {
@@ -3262,7 +3296,6 @@
             const tiltStyle = (isLastRow && i === row.length - 1 && row.length >= 2) ? -4.5 : m.tilt;
             const authorShort = (b.author && b.author !== '작가 미상') ? String(b.author).split(/[ ,(/]/)[0] : '';
             return `<button type="button" data-open-book="${b.id}" data-spine-book="${b.id}" class="rs-spine" title="${escapeHtml(b.title)}${b.totalPages ? ' (' + b.totalPages + '쪽)' : ''}" aria-label="${escapeHtml(b.title)}" style="width:${m.width}px; height:${m.height}px; background-color:${m.bg}; color:${m.ink}; transform:rotate(${tiltStyle}deg);">
-              ${b.status === 'reading' ? '<span class="rs-ribbon"></span>' : ''}
               <span class="rs-spine-title">${escapeHtml(b.title)}</span>
               ${authorShort ? `<span class="rs-spine-author">${escapeHtml(authorShort)}</span>` : ''}
               ${b.status === 'completed' ? '<span class="rs-done-dot" aria-hidden="true"></span>' : ''}
@@ -3275,13 +3308,13 @@
           <div class="rs-case">
             ${rowsHtml}
             <div class="rs-case-footer">
-              <span>표시 중 ${visibleBooks.length.toLocaleString()}권 / 총 ${totalFilteredCount.toLocaleString()}권</span>
-              <span>두께 = 쪽수 비례 · 탭하면 상세 보기</span>
+              <span>표시 중 ${sortedBooks.length.toLocaleString()}권 / 총 ${totalFilteredCount.toLocaleString()}권</span>
+              <span>최근 읽은 순 · 읽는 중 앞표지 진열</span>
             </div>
           </div>`;
       }
 
-      function renderBooks() {
+            function renderBooks() {
         const books = getChildBooks();
         document.getElementById('booksTotalCount').textContent = `총 ${books.length}권`;
 
