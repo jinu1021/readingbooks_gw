@@ -449,6 +449,24 @@
     html.gw-logged-out #bulkPdfCard { display: none !important; }
     html.gw-logged-out #platformAccountCard { display: none !important; }
     html.gw-logged-out #addToHomeScreenCard { display: none !important; }
+    html.gw-logged-out .bottom-nav { display: none !important; }
+    html.gw-logged-out #mainContent {
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      min-height: calc(100dvh - 88px) !important;
+      padding-top: 12px !important;
+      padding-bottom: 28px !important;
+    }
+    html.gw-logged-out #tab-home {
+      display: block !important;
+      margin-top: 0 !important;
+    }
+    html.gw-logged-out .tab-view:not(#tab-home) { display: none !important; }
+    html.gw-logged-out #homeAuthGate {
+      margin-top: 0 !important;
+      width: 100% !important;
+    }
     html:not(.gw-logged-out) #homeAuthGate,
     html:not(.gw-logged-out) #booksLoggedOutGate,
     html:not(.gw-logged-out) #statsLoggedOutGate,
