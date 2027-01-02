@@ -358,6 +358,39 @@
       aspect-ratio: 3 / 4.2;
       margin: 0;
     }
+    .rs-lvl-badge {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      font-size: 8px;
+      font-weight: 800;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 5px;
+      color: #FFFFFF;
+      z-index: 4;
+      letter-spacing: -0.02em;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.38);
+      pointer-events: none;
+    }
+    .rs-spine-lvl {
+      position: relative;
+      z-index: 3;
+      font-size: 6.5px;
+      font-weight: 800;
+      line-height: 1;
+      padding: 1.5px 2px;
+      border-radius: 3px;
+      color: #FFFFFF;
+      background: rgba(15, 23, 42, 0.58);
+      margin-bottom: 3px;
+      flex-shrink: 0;
+      letter-spacing: -0.03em;
+      max-width: calc(100% - 2px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .rs-facing-badge {
       position: absolute;
       top: 5px;
@@ -3108,9 +3141,15 @@
                   if (!b.coverUrl) {
                     setTimeout(() => queueAutoBookCover(b, `h:${b.id}`, 'w-11 h-14 object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100'), 20);
                   }
-                  return _hSrc
-                    ? `<img data-auto-cover-key="h:${b.id}" src="${escapeHtml(_hSrc)}" alt="${escapeHtml(b.title)} 표지" loading="lazy" class="w-11 h-14 object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100" />`
-                    : `<div class="w-11 h-14 rounded-lg book-spine-shadow shrink-0 flex items-center justify-center text-white font-bold text-base" style="background:${col.bg};">${escapeHtml(b.title.slice(0, 1))}</div>`;
+                  const _hLvl = getBookDisplayLevel(b);
+                  const _hBadge = _coverLevelBadgeHtml(_hLvl);
+                  return `<div class="relative w-11 h-14 shrink-0">
+                    ${_hSrc
+                      ? `<img data-auto-cover-key="h:${b.id}" src="${escapeHtml(_hSrc)}" alt="${escapeHtml(b.title)} 표지" loading="lazy" class="w-11 h-14 object-cover rounded-lg border border-ink-200/80 shadow-sm bg-ink-100" />`
+                      : `<div class="w-11 h-14 rounded-lg book-spine-shadow flex items-center justify-center text-white font-bold text-base" style="background:${col.bg};">${escapeHtml(_stripLevelPrefix(b.title).slice(0, 1) || b.title.slice(0, 1))}</div>`
+                    }
+                    ${_hBadge}
+                  </div>`;
                 })()}
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center justify-between gap-2">
@@ -3265,7 +3304,60 @@
         { ff: "'Jua', 'Apple SD Gothic Neo', sans-serif", fw: 400, ls: '-0.02em' },
         { ff: "'Pretendard', 'Apple SD Gothic Neo', sans-serif", fw: 600, ls: '0.01em' },
       ];
-      function _getSpineMetrics(b, idx) {
+      let __recLevelMapCache = null;
+      function _getRecLevelMap() {
+        if (__recLevelMapCache) return __recLevelMapCache;
+        const map = new Map();
+        try {
+          gatherAllRecBooksUnique().forEach(rb => {
+            if (!rb || !rb.t || !rb.l) return;
+            const k = normTitleLoose(rb.t);
+            if (k && !map.has(k)) map.set(k, String(rb.l).trim());
+          });
+        } catch (e) {}
+        __recLevelMapCache = map;
+        return map;
+      }
+      function _stripLevelPrefix(rawTitle) {
+        return String(rawTitle || '').replace(/^\[(J\w*\d+|JK\w*\d+)\]\s*/i, '').trim();
+      }
+      function getRecLevelForTitle(rawTitle) {
+        const s = String(rawTitle || '').trim();
+        if (!s) return '';
+        const pm = s.match(/^\[(J\w*\d+|JK\w*\d+)\]/i);
+        if (pm) return pm[1].toUpperCase();
+        const base = _stripLevelPrefix(s);
+        const nt = normTitleLoose(base);
+        if (!nt) return '';
+        const map = _getRecLevelMap();
+        if (map.has(nt)) return map.get(nt);
+        for (const [k, lvl] of map.entries()) {
+          if (k.length >= 3 && (nt === k || nt.includes(k) || k.includes(nt))) return lvl;
+        }
+        return '';
+      }
+      function formatTitleWithRecLevel(rawTitle, explicitLevel = '') {
+        const cleanTitle = _stripLevelPrefix(rawTitle);
+        if (!cleanTitle) return '';
+        const lvl = String(explicitLevel || getRecLevelForTitle(cleanTitle) || '').trim();
+        return lvl ? `[${lvl}] ${cleanTitle}` : cleanTitle;
+      }
+      function getBookDisplayLevel(b) {
+        if (!b) return '';
+        return String(b.level || getRecLevelForTitle(b.title) || '').trim();
+      }
+      function _levelBadgeBg(lvl) {
+        const u = String(lvl || '').toUpperCase();
+        if (u.startsWith('JK')) return '#059669'; // 한글 추천도서 (에메랄드)
+        if (u.startsWith('J')) return '#0284C7';  // 영어 추천도서 (스카이)
+        return '#D97706';
+      }
+      function _coverLevelBadgeHtml(lvl, extraClass = '') {
+        if (!lvl) return '';
+        return `<span class="rs-lvl-badge ${extraClass}" style="background:${_levelBadgeBg(lvl)};">${escapeHtml(lvl)}</span>`;
+      }
+
+            function _getSpineMetrics(b, idx) {
         const h = _hashStr(`${b.id}|${b.title}`);
         const pages = Number(b.totalPages) || 0;
         let width = 19;
@@ -3338,6 +3430,7 @@
                 ? `<img data-auto-cover-key="sf:${b.id}" src="${escapeHtml(coverSrc)}" alt="${escapeHtml(b.title)}" loading="lazy" />`
                 : `<div data-auto-cover-key="sf:${b.id}" class="w-full h-full flex flex-col items-center justify-center p-2 text-center"><span class="text-[11px] font-extrabold leading-snug line-clamp-3">${escapeHtml(b.title)}</span><span class="text-[9px] opacity-75 mt-1 truncate max-w-full">${escapeHtml(b.author || '')}</span></div>`
               }
+              ${_coverLevelBadgeHtml(getBookDisplayLevel(b))}
               <span class="rs-facing-badge">읽는 중</span>
             </button>`;
           }).join('');
@@ -3374,8 +3467,10 @@
             }
             const tiltStyle = (isLastRow && i === row.length - 1 && row.length >= 2) ? -4.5 : m.tilt;
             const authorShort = (b.author && b.author !== '작가 미상') ? String(b.author).split(/[ ,(/]/)[0] : '';
+            const _spLvl = getBookDisplayLevel(b);
             return `<button type="button" data-open-book="${b.id}" data-spine-book="${b.id}" class="rs-spine" title="${escapeHtml(b.title)}${b.totalPages ? ' (' + b.totalPages + '쪽)' : ''}" aria-label="${escapeHtml(b.title)}" style="width:${m.width}px; height:${m.height}px; background-color:${m.bg}; color:${m.ink}; transform:rotate(${tiltStyle}deg);">
-              <span class="rs-spine-title" style="font-family:${m.font.ff}; font-weight:${m.font.fw}; letter-spacing:${m.font.ls}; font-size:${m.fSize}px;">${escapeHtml(b.title)}</span>
+              ${_spLvl ? `<span class="rs-spine-lvl" style="background:${_levelBadgeBg(_spLvl)};">${escapeHtml(_spLvl)}</span>` : ''}
+              <span class="rs-spine-title" style="font-family:${m.font.ff}; font-weight:${m.font.fw}; letter-spacing:${m.font.ls}; font-size:${m.fSize}px;">${escapeHtml(_stripLevelPrefix(b.title))}</span>
               ${(authorShort && m.width >= 20) ? `<span class="rs-spine-author" style="font-family:${m.font.ff};">${escapeHtml(authorShort)}</span>` : ''}
               ${b.status === 'completed' ? '<span class="rs-done-dot" aria-hidden="true"></span>' : ''}
             </button>`;
@@ -3529,9 +3624,15 @@
                 if (!b.coverUrl) {
                   setTimeout(() => queueAutoBookCover(b, `b:${b.id}`, 'w-12 h-16 object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100'), 20);
                 }
-                return _src
-                  ? `<img data-auto-cover-key="b:${b.id}" src="${escapeHtml(_src)}" alt="${escapeHtml(b.title)} 표지" loading="lazy" class="w-12 h-16 object-cover rounded-lg border border-ink-200/80 shadow-sm shrink-0 bg-ink-100" />`
-                  : `<div class="w-12 h-16 rounded-lg book-spine-shadow shrink-0 flex flex-col items-center justify-center text-white p-1" style="background:${col.bg};"><span class="text-base font-extrabold leading-none">${escapeHtml(b.title.slice(0, 1))}</span><span class="text-[9px] opacity-80 mt-1 truncate max-w-full">${escapeHtml(b.category.slice(0, 3))}</span></div>`;
+                const _bLvl = getBookDisplayLevel(b);
+                const _bBadge = _coverLevelBadgeHtml(_bLvl);
+                return `<div class="relative w-12 h-16 shrink-0">
+                  ${_src
+                    ? `<img data-auto-cover-key="b:${b.id}" src="${escapeHtml(_src)}" alt="${escapeHtml(b.title)} 표지" loading="lazy" class="w-12 h-16 object-cover rounded-lg border border-ink-200/80 shadow-sm bg-ink-100" />`
+                    : `<div class="w-12 h-16 rounded-lg book-spine-shadow flex flex-col items-center justify-center text-white p-1" style="background:${col.bg};"><span class="text-base font-extrabold leading-none">${escapeHtml(_stripLevelPrefix(b.title).slice(0, 1) || b.title.slice(0, 1))}</span><span class="text-[9px] opacity-80 mt-1 truncate max-w-full">${escapeHtml(b.category.slice(0, 3))}</span></div>`
+                  }
+                  ${_bBadge}
+                </div>`;
               })()}
               <div class="flex-1 min-w-0">
                 <div class="flex items-start justify-between gap-2">
@@ -4599,7 +4700,7 @@
                 if (!picked) return;
                 const formEl = document.getElementById('bookForm');
                 if (formEl) {
-                  if (formEl.title && picked.title) formEl.title.value = picked.title;
+                  if (formEl.title && picked.title) formEl.title.value = formatTitleWithRecLevel(picked.title);
                   if (formEl.author && picked.author) formEl.author.value = picked.author;
                   if (formEl.isbn && picked.isbn) formEl.isbn.value = cleanIsbnInput(picked.isbn);
                   if (formEl.coverUrl && picked.coverUrl) formEl.coverUrl.value = picked.coverUrl;
@@ -4748,7 +4849,7 @@
             const picked = items[selIdx];
             const formEl = document.getElementById('bookForm');
             if (formEl) {
-              if (formEl.title && picked.title) formEl.title.value = picked.title;
+              if (formEl.title && picked.title) formEl.title.value = formatTitleWithRecLevel(picked.title);
               if (formEl.author && picked.author) formEl.author.value = picked.author;
               if (formEl.isbn && picked.isbn) formEl.isbn.value = cleanIsbnInput(picked.isbn);
               if (formEl.coverUrl && picked.coverUrl) formEl.coverUrl.value = picked.coverUrl;
@@ -4800,7 +4901,7 @@
               const pEl = formEl.querySelector('[name="totalPages"]');
               const sEl = formEl.querySelector('[name="summary"]');
               const cvEl = formEl.querySelector('[name="coverUrl"]');
-              if (tEl) tEl.value = found.title;
+              if (tEl) tEl.value = formatTitleWithRecLevel(found.title);
               if (aEl && found.author) aEl.value = found.author;
               if (cEl && found.category) cEl.value = found.category;
               if (pEl && found.pages > 0) pEl.value = String(found.pages);
@@ -4980,7 +5081,9 @@
 
           if (isEdit) {
             const wasCompleted = existingBook.status === 'completed';
-            existingBook.title = title;
+            const _editLvl = getRecLevelForTitle(title);
+            existingBook.title = formatTitleWithRecLevel(title, _editLvl);
+            if (_editLvl) existingBook.level = _editLvl;
             existingBook.author = String(fd.get('author') || '').trim();
             existingBook.category = String(fd.get('category') || '그림책');
             existingBook.status = status;
@@ -4997,10 +5100,13 @@
               showToast('책 정보가 수정되었어요.');
             }
           } else {
+            const _newLvl = getRecLevelForTitle(title);
+            const _finalTitle = formatTitleWithRecLevel(title, _newLvl);
             const newBook = {
               id: uid('b'),
               childId: state.activeChildId,
-              title,
+              title: _finalTitle,
+              level: _newLvl,
               author: String(fd.get('author') || '').trim(),
               isbn,
               coverUrl,
@@ -5073,12 +5179,14 @@
           </div>
           <div class="p-5 overflow-y-auto space-y-5">
             <div class="flex items-center gap-4">
-              <div id="detailBookCoverWrap" class="w-20 h-28 rounded-xl book-spine-shadow shrink-0 overflow-hidden flex items-center justify-center text-white font-extrabold text-2xl" style="background:${col.bg};">
+              <div id="detailBookCoverWrap" class="relative w-20 h-28 rounded-xl book-spine-shadow shrink-0 overflow-hidden flex items-center justify-center text-white font-extrabold text-2xl" style="background:${col.bg};">
                 ${(() => {
                   const _dcov = b.coverUrl || getCoverDataUrl(b.title, b.author || '');
-                  return _dcov
+                  const _dlvl = getBookDisplayLevel(b);
+                  return `${_dcov
                     ? `<img src="${escapeHtml(_dcov)}" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover" />`
-                    : `<span>${escapeHtml(b.title.slice(0, 1))}</span>`;
+                    : `<span>${escapeHtml(_stripLevelPrefix(b.title).slice(0, 1) || b.title.slice(0, 1))}</span>`
+                  }${_coverLevelBadgeHtml(_dlvl)}`;
                 })()}
               </div>
               <div class="min-w-0 flex-1">
@@ -5644,7 +5752,7 @@
                     const picked = items[selectedIdx];
                     if (!picked) return;
                     openBookFormModal(null, {
-                      title: picked.title || '',
+                      title: formatTitleWithRecLevel(picked.title || ''),
                       author: picked.author || '',
                       isbn: cleanIsbnInput(picked.isbn || ''),
                       coverUrl: picked.coverUrl || '',
@@ -5684,7 +5792,7 @@
                   <button type="button" id="isbnApiAddBtn" class="w-full mt-2.5 py-2 rounded-xl bg-forest-500 text-white text-[11px] font-bold active:scale-[0.99] transition">+ 이 책 내 책장에 등록</button>
                 `;
                 document.getElementById('isbnApiAddBtn').addEventListener('click', () => {
-                  openBookFormModal(null, { title: apiTitle, author: apiAuthor, totalPages: apiPages, isbn: cleanIsbn });
+                  openBookFormModal(null, { title: formatTitleWithRecLevel(apiTitle), author: apiAuthor, totalPages: apiPages, isbn: cleanIsbn });
                 });
               } else {
                 box.innerHTML = `<p class="text-[11px] text-ink-500">ISBN <strong>${escapeHtml(cleanIsbn)}</strong> 외부 도서 정보를 찾지 못했어요. 아래 버튼으로 직접 등록할 수 있어요.</p>`;
