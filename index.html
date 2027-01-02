@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="독서노트" />
@@ -432,15 +432,28 @@
       color: rgba(232, 237, 233, 0.68);
     }
 
-    /* Logged-out gate rules */
+    /* Prevent iOS Safari auto-zoom on input focus */
+    input, select, textarea { font-size: 16px !important; }
+    input::placeholder, textarea::placeholder { font-size: 14px; }
+
+    /* Logged-out gate rules (all tabs except #tab-recommend show login/signup only) */
     html.gw-logged-out #tab-home > :not(#homeAuthGate) { display: none !important; }
     html.gw-logged-out #tab-books > :not(#booksLoggedOutGate):not(#booksHeaderRow) { display: none !important; }
+    html.gw-logged-out #tab-stats > :not(#statsLoggedOutGate) { display: none !important; }
+    html.gw-logged-out #tab-badges > :not(#badgesLoggedOutGate) { display: none !important; }
+    html.gw-logged-out #tab-settings > :not(#settingsLoggedOutGate) { display: none !important; }
     html.gw-logged-out #booksViewToggle, html.gw-logged-out #booksTotalCount { display: none !important; }
     html.gw-logged-out #fabAddBook, html.gw-logged-out #headerInboxBtn { display: none !important; }
+    html.gw-logged-out #childSwitcherBtn { pointer-events: none; }
+    html.gw-logged-out #childSwitcherBtn svg, html.gw-logged-out #childSwitcherBtn i { display: none !important; }
     html.gw-logged-out #bulkPdfCard { display: none !important; }
     html.gw-logged-out #platformAccountCard { display: none !important; }
-    html:not(.gw-logged-out) #homeAuthGate { display: none !important; }
-    html:not(.gw-logged-out) #booksLoggedOutGate { display: none !important; }
+    html.gw-logged-out #addToHomeScreenCard { display: none !important; }
+    html:not(.gw-logged-out) #homeAuthGate,
+    html:not(.gw-logged-out) #booksLoggedOutGate,
+    html:not(.gw-logged-out) #statsLoggedOutGate,
+    html:not(.gw-logged-out) #badgesLoggedOutGate,
+    html:not(.gw-logged-out) #settingsLoggedOutGate { display: none !important; }
 
     /* Dark Mode Theme */
     html.dark { color-scheme: dark; background-color: #0E1311 !important; }
@@ -510,10 +523,10 @@
         </div>
         <div class="min-w-0">
           <button id="childSwitcherBtn" type="button" class="flex items-center gap-1.5 text-left group">
-            <span id="headerChildName" class="font-bold text-[15px] text-ink-900 truncate">건우의 독서노트</span>
+            <span id="headerChildName" class="font-bold text-[15px] text-ink-900 truncate">우리 아이의 독서노트</span>
             <i data-lucide="chevron-down" class="w-4 h-4 text-ink-500 group-hover:text-forest-500 transition-colors shrink-0"></i>
           </button>
-          <p id="headerChildMeta" class="text-[11px] text-ink-500 leading-tight truncate">2019년생 · 이번 달 목표 25권</p>
+          <p id="headerChildMeta" class="text-[11px] text-ink-500 leading-tight truncate">로그인 후 우리 아이 책장을 시작하세요</p>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
@@ -786,6 +799,15 @@
 
       <!-- TAB 3: STATS & CALENDAR -->
       <section id="tab-stats" class="tab-view hidden space-y-4">
+        <div id="statsLoggedOutGate" class="bg-paper rounded-3xl p-6 shadow-card border border-ink-100 text-center space-y-3 mt-2">
+          <div class="w-12 h-12 rounded-2xl bg-forest-500 text-white flex items-center justify-center mx-auto shadow-sm text-2xl">🌱</div>
+          <h3 class="text-base font-extrabold text-ink-900">로그인이 필요해요</h3>
+          <p class="text-xs text-ink-500">로그인하시면 우리 아이만의 독서 달력과 통계를 볼 수 있어요.</p>
+          <div class="flex flex-col gap-2 pt-1">
+            <button type="button" data-goto-login="1" class="w-full py-2.5 rounded-2xl bg-forest-500 hover:bg-forest-600 text-white text-sm font-extrabold active:scale-95 transition">로그인하기</button>
+            <button type="button" data-open-signup="1" class="w-full py-2.5 rounded-2xl bg-paper border border-forest-500 text-forest-700 text-xs font-extrabold active:scale-95 transition">처음인가요? 회원가입하기</button>
+          </div>
+        </div>
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-extrabold text-ink-900">독서 달력 & 통계</h2>
           <button id="editGoalBtn" type="button" class="text-xs font-semibold text-forest-600 bg-forest-50 px-3 py-1.5 rounded-full flex items-center gap-1">
@@ -912,6 +934,15 @@
 
       <!-- TAB 4: REWARDS & BADGES -->
       <section id="tab-badges" class="tab-view hidden space-y-4">
+        <div id="badgesLoggedOutGate" class="bg-paper rounded-3xl p-6 shadow-card border border-ink-100 text-center space-y-3 mt-2">
+          <div class="w-12 h-12 rounded-2xl bg-forest-500 text-white flex items-center justify-center mx-auto shadow-sm text-2xl">🌱</div>
+          <h3 class="text-base font-extrabold text-ink-900">로그인이 필요해요</h3>
+          <p class="text-xs text-ink-500">로그인하시면 우리 아이의 칭찬 배지와 보상을 확인할 수 있어요.</p>
+          <div class="flex flex-col gap-2 pt-1">
+            <button type="button" data-goto-login="1" class="w-full py-2.5 rounded-2xl bg-forest-500 hover:bg-forest-600 text-white text-sm font-extrabold active:scale-95 transition">로그인하기</button>
+            <button type="button" data-open-signup="1" class="w-full py-2.5 rounded-2xl bg-paper border border-forest-500 text-forest-700 text-xs font-extrabold active:scale-95 transition">처음인가요? 회원가입하기</button>
+          </div>
+        </div>
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-extrabold text-ink-900">칭찬 배지 & 보상</h2>
           <span id="badgeSummaryPill" class="text-xs font-bold text-amberwarm-600 bg-amberwarm-100 px-2.5 py-1 rounded-full">0 / 8 획득</span>
@@ -940,6 +971,15 @@
 
       <!-- TAB 6: SETTINGS -->
       <section id="tab-settings" class="tab-view hidden space-y-4">
+        <div id="settingsLoggedOutGate" class="bg-paper rounded-3xl p-6 shadow-card border border-ink-100 text-center space-y-3 mt-2">
+          <div class="w-12 h-12 rounded-2xl bg-forest-500 text-white flex items-center justify-center mx-auto shadow-sm text-2xl">🌱</div>
+          <h3 class="text-base font-extrabold text-ink-900">로그인이 필요해요</h3>
+          <p class="text-xs text-ink-500">로그인하시면 아이 프로필, 목표, PDF 관리 등 설정을 이용할 수 있어요.</p>
+          <div class="flex flex-col gap-2 pt-1">
+            <button type="button" data-goto-login="1" class="w-full py-2.5 rounded-2xl bg-forest-500 hover:bg-forest-600 text-white text-sm font-extrabold active:scale-95 transition">로그인하기</button>
+            <button type="button" data-open-signup="1" class="w-full py-2.5 rounded-2xl bg-paper border border-forest-500 text-forest-700 text-xs font-extrabold active:scale-95 transition">처음인가요? 회원가입하기</button>
+          </div>
+        </div>
         <h2 class="text-lg font-extrabold text-ink-900">설정</h2>
 
         <!-- Account / Membership / Admin Card -->
@@ -974,6 +1014,22 @@
             <button type="button" data-export-pdf="all" class="px-3 py-2 rounded-xl bg-ink-100 text-ink-700 text-xs font-bold active:scale-95 transition">전체 PDF</button>
           </div>
           <p id="bulkPdfStatus" class="hidden text-[11px] font-semibold text-forest-700 bg-forest-50 border border-forest-200 rounded-xl px-3 py-2"></p>
+        </div>
+
+        
+        <!-- Add to Home Screen (iOS Safari / Android Chrome) -->
+        <div id="addToHomeScreenCard" class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-extrabold text-ink-900">홈 화면에 앱 추가하기</p>
+              <p id="a2hsSubText" class="text-[11px] text-ink-500 mt-0.5">스마트폰 홈 화면에 바로가기 아이콘을 만들어 빠르게 열어요</p>
+            </div>
+            <span class="shrink-0 w-9 h-9 rounded-2xl bg-forest-50 text-forest-700 border border-forest-200 flex items-center justify-center text-lg">📲</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" id="a2hsActionBtn" class="flex-1 py-2.5 px-3 rounded-xl bg-forest-500 hover:bg-forest-600 text-white text-xs font-extrabold active:scale-95 transition">홈 화면에 바로가기 추가</button>
+          </div>
+          <div id="a2hsGuideBox" class="hidden rounded-2xl bg-cream border border-ink-200/80 p-3 text-[11px] text-ink-700 space-y-1.5"></div>
         </div>
 
         <!-- Appearance / Dark Mode -->
@@ -1764,6 +1820,7 @@
       }
 
       function isRecRead(title) {
+        if (!localStorage.getItem('gw_platform_token_v1')) return false;
         const norm = normTitleStrict(title);
         const loose = normTitleLoose(title);
         if (!state.readChecks) state.readChecks = {};
@@ -3110,6 +3167,12 @@
       }
 
       function renderHeader() {
+        const loggedIn = !!localStorage.getItem('gw_platform_token_v1');
+        if (!loggedIn) {
+          document.getElementById('headerChildName').textContent = '우리 아이의 독서노트';
+          document.getElementById('headerChildMeta').textContent = '로그인 후 우리 아이 책장을 시작하세요';
+          return;
+        }
         const child = getActiveChild();
         document.getElementById('headerChildName').textContent = `${child.emoji} ${child.name}의 독서노트`;
         document.getElementById('headerChildMeta').textContent = `${formatBirthYear(child)} · 이번 달 목표 ${child.monthlyGoal}권`;
@@ -6921,6 +6984,7 @@
         const loggedIn = !!getToken();
         document.documentElement.classList.toggle('gw-logged-out', !loggedIn);
         applyDynamicChildTitles();
+        if (typeof renderHeader === "function") renderHeader();
 
         const u = getUser();
         const isAdm = isAdminUser();
@@ -7420,27 +7484,76 @@
           const f = e.target.files && e.target.files[0];
           if (f) handleBulkPdfUpload(f);
         });
-        document.querySelectorAll('[data-export-pdf]').forEach(btn => {
-          btn.addEventListener('click', () => exportReadingListPdf(btn.dataset.exportPdf));
+        // Gate buttons across tabs (stats/badges/settings)
+        document.querySelectorAll('[data-goto-login]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const homeTabBtn = document.querySelector('[data-tab="home"]');
+            if (homeTabBtn) homeTabBtn.click();
+            setTimeout(() => {
+              const idInput = document.getElementById('homeLoginId') || document.getElementById('loginIdInput');
+              if (idInput) idInput.focus();
+            }, 80);
+          });
         });
-      });
-    })();
-  </script>
-</body></html>`);
-        w.document.close();
-      }
+        document.querySelectorAll('[data-open-signup]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (typeof openAuthModal === 'function') openAuthModal('signup');
+          });
+        });
 
-      // Wire events
-      document.addEventListener('DOMContentLoaded', () => {
-        updateAccountUI();
-        refreshUnreadBadge();
-        const ibBtn = document.getElementById('headerInboxBtn');
-        if (ibBtn) ibBtn.addEventListener('click', () => openInboxModal());
-        const pdfInp = document.getElementById('bulkPdfUploadInput');
-        if (pdfInp) pdfInp.addEventListener('change', (e) => {
-          const f = e.target.files && e.target.files[0];
-          if (f) handleBulkPdfUpload(f);
+        // Add to Home Screen (iOS Safari / Android Chrome)
+        let _deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          _deferredInstallPrompt = e;
         });
+        const a2hsBtn = document.getElementById('a2hsActionBtn');
+        const a2hsGuide = document.getElementById('a2hsGuideBox');
+        const a2hsSub = document.getElementById('a2hsSubText');
+        const ua = navigator.userAgent || '';
+        const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+        const isAndroid = /Android/i.test(ua);
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (isStandalone && a2hsBtn && a2hsSub) {
+          a2hsSub.textContent = '이미 홈 화면에 앱으로 추가되어 있어요!';
+          a2hsBtn.textContent = '홈 화면에 추가됨 ✓';
+          a2hsBtn.disabled = true;
+          a2hsBtn.classList.add('opacity-60');
+        } else if (a2hsBtn) {
+          if (isIOS && a2hsSub) a2hsSub.textContent = 'iPhone Safari 공유 메뉴로 홈 화면에 바로가기 추가';
+          else if (isAndroid && a2hsSub) a2hsSub.textContent = 'Android Chrome에서 홈 화면에 바로가기 아이콘 추가';
+          a2hsBtn.addEventListener('click', async () => {
+            if (_deferredInstallPrompt) {
+              _deferredInstallPrompt.prompt();
+              try {
+                const choice = await _deferredInstallPrompt.userChoice;
+                if (choice && choice.outcome === 'accepted') {
+                  a2hsBtn.textContent = '홈 화면에 추가됨 ✓';
+                  a2hsBtn.disabled = true;
+                }
+              } catch (_) {}
+              _deferredInstallPrompt = null;
+              return;
+            }
+            if (!a2hsGuide) return;
+            if (isIOS) {
+              a2hsGuide.innerHTML = `<p class="font-extrabold text-ink-900">iPhone / iPad 홈 화면에 추가 방법</p>
+                <p>1. Safari 하단 가운데의 <b>공유 버튼 (□↑)</b>을 누르세요.</p>
+                <p>2. 아래로 내려 <b>홈 화면에 추가</b>를 선택하세요.</p>
+                <p>3. 오른쪽 위 <b>추가</b>를 누르면 홈 화면에 아이콘이 생성돼요.</p>`;
+            } else if (isAndroid) {
+              a2hsGuide.innerHTML = `<p class="font-extrabold text-ink-900">Android 홈 화면에 추가 방법</p>
+                <p>1. Chrome 오른쪽 위 <b>메뉴 (⋮)</b>를 누르세요.</p>
+                <p>2. <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 선택하세요.</p>
+                <p>3. 확인을 누르면 홈 화면에 아이콘이 생성돼요.</p>`;
+            } else {
+              a2hsGuide.innerHTML = `<p class="font-extrabold text-ink-900">홈 화면 / 바탕화면 추가 방법</p>
+                <p>모바일 Safari(공유 → 홈 화면에 추가) 또는 Chrome(⋮ → 홈 화면에 추가)에서 열어 추가해 주세요.</p>`;
+            }
+            a2hsGuide.classList.toggle('hidden');
+          });
+        }
+
         document.querySelectorAll('[data-export-pdf]').forEach(btn => {
           btn.addEventListener('click', () => exportReadingListPdf(btn.dataset.exportPdf));
         });
