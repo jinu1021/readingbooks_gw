@@ -7102,7 +7102,8 @@
           return;
         }
         try {
-          const r = await fetch(`${API_BASE}/messages`, { headers: window.__getAuthHeaders() });
+          const _q = (isAdm && initialToUserId) ? `?userId=${encodeURIComponent(initialToUserId)}` : '';
+            const r = await fetch(`${API_BASE}/messages${_q}`, { headers: window.__getAuthHeaders() });
           if (!r.ok) return;
           const d = await r.json();
           const n = Number(d.unread) || 0;
@@ -7250,7 +7251,7 @@
             const d = await r.json();
             if (!r.ok || !d.ok) { errEl.textContent = d.error || '회원가입 실패'; errEl.classList.remove('hidden'); return; }
             setSession(d.token, d.user, false);
-            if (d.state) localStorage.setItem('child_reading_tracker_v2', JSON.stringify(d.state));
+            if (d.state) localStorage.setItem('booktree_kids_reading_v1', JSON.stringify(d.state));
             ov.remove();
             toast(`${d.user.childName}의 새 빈 책장이 만들어졌어요!`);
             setTimeout(() => location.reload(), 400);
@@ -7261,7 +7262,7 @@
         });
       }
 
-      async function openInboxModal(initialToUserId = '') {
+      async function openInboxModal(initialToUserId = '', initialDisplayName = '') {
         if (!getToken()) { toast('먼저 로그인해 주세요.'); return; }
         const isAdm = isAdminUser();
         const ov = createOverlay('platformInboxOverlay', `
@@ -7273,7 +7274,7 @@
               </div>
               <button type="button" id="ibClose" class="w-8 h-8 rounded-full bg-ink-100 text-ink-600 flex items-center justify-center shrink-0">✕</button>
             </div>
-            ${isAdm ? `<div class="px-4 py-2 border-b border-ink-100 shrink-0"><input id="ibToInput" value="${esc(initialToUserId)}" placeholder="받는 회원 ID (관리자 페이지에서 선택 가능)" class="w-full min-w-0 border border-ink-200 rounded-xl px-3 py-2 text-sm" /></div>` : ''}
+            ${isAdm ? `<div class="px-4 py-2 border-b border-ink-100 shrink-0 flex items-center justify-between gap-2 bg-cream/60"><span class="text-xs font-bold text-ink-700">${initialDisplayName ? `대상 회원: ${esc(initialDisplayName)}` : (initialToUserId ? '선택한 회원 건의사항' : '전체 회원 건의사항')}</span><input id="ibToInput" type="hidden" value="${esc(initialToUserId)}" /></div>` : ''}
             <div id="ibList" class="p-4 overflow-y-auto flex-1 space-y-2 text-xs">
               <p class="text-center text-ink-400 py-8">건의 내용을 불러오는 중...</p>
             </div>
@@ -7333,7 +7334,7 @@
             <div class="px-5 py-4 border-b border-ink-100 flex items-center justify-between shrink-0">
               <div>
                 <h3 class="text-base font-extrabold text-ink-900">관리자 대시보드</h3>
-                <p class="text-[11px] text-ink-500">회원별 아이 독서 통계 · 최근 활동 · 쪽지 발송</p>
+                <p class="text-[11px] text-ink-500">회원별 아이 독서 통계 · 최근 활동 · 건의사항 답변</p>
               </div>
               <div class="flex items-center gap-1.5">
                 <button type="button" id="admChangePwBtn" class="px-2.5 py-1.5 rounded-xl bg-ink-100 text-ink-700 text-[11px] font-bold">계정변경</button>
@@ -7408,9 +7409,9 @@
             const lines = Array.from(byY.entries()).sort((a, b) => b[0] - a[0]).map(([, arr]) => arr.sort((a, b) => a.x - b.x).map(o => o.s).join(' ').replace(/\s+/g, ' ').trim());
             for (const rawLine of lines) {
               const line = rawLine.replace(/\s*\d\s*점\s*$/, '').trim();
-              const m = line.match(/^(\d{1,5})\s*((?:JK|K|J|E)\s*[0-9-]{0,2})\s+(.+?)\s+(\d{1,4})\s+(?:20)?(\d{2})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})(?:\s.*)?$/i);
+              const m = line.match(/^(\d{1,5})\s*((?:JK|K|J|E)\s*[0-9-]{0,2})?\s+(.+?)\s+(\d{1,4})\s+(?:20)?(\d{2})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})(?:\s.*)?$/i);
               if (!m) continue;
-              let rawLv = m[2].replace(/\s+/g, '').toUpperCase();
+              let rawLv = String(m[2] || '').replace(/\s+/g, '').toUpperCase();
               if (rawLv === 'JK-' || rawLv === 'J-' || rawLv === 'K-' || rawLv === 'E-' || rawLv === 'JK' || rawLv === 'J' || rawLv === 'K' || rawLv === 'E') rawLv = '';
               else if (rawLv.startsWith('JK')) rawLv = 'K' + rawLv.slice(2);
               else if (/^J\d+$/.test(rawLv)) rawLv = 'E' + rawLv.slice(1);
@@ -7422,8 +7423,9 @@
             }
           }
           if (!rows.length) { showSt('샘플 PDF 양식과 일치하는 행을 찾지 못했어요. (텍스트가 포함된 완독리스트 PDF인지 확인해 주세요.)'); return; }
-          const st = JSON.parse(localStorage.getItem('child_reading_tracker_v2') || 'null');
-          if (!st || !Array.isArray(st.books)) return;
+          const st = JSON.parse(localStorage.getItem('booktree_kids_reading_v1') || 'null');
+          if (!st) { showSt('로그인된 책장 데이터를 찾지 못했어요. 다시 로그인 후 시도해 주세요.'); return; }
+          if (!Array.isArray(st.books)) st.books = [];
           const existingKeys = new Set(st.books.map(b => `${String(b.title).toLowerCase()}|${b.completedAt || b.startedAt || ''}`));
           let added = 0;
           rows.forEach((r, idx) => {
@@ -7434,14 +7436,15 @@
             added++;
           });
           st.updatedAt = Date.now();
-          localStorage.setItem('child_reading_tracker_v2', JSON.stringify(st));
-          showSt(`총 ${rows.length}행 분석 완료! 신규 ${added}권을 추가했어요. 새로고침해 확인해 주세요.`);
+          localStorage.setItem('booktree_kids_reading_v1', JSON.stringify(st));
+          showSt(`총 ${rows.length}행 분석 완료! 신규 ${added}권을 추가했어요. 책장을 새로고침합니다...`);
           toast(`PDF에서 ${added}권을 추가했어요!`);
+          setTimeout(() => location.reload(), 900);
         } catch { showSt('PDF 파일을 읽는 중 오류가 발생했어요.'); }
       }
 
       function exportReadingListPdf(langFilter) {
-        const st = JSON.parse(localStorage.getItem('child_reading_tracker_v2') || '{"children":[],"books":[]}');
+        const st = JSON.parse(localStorage.getItem('booktree_kids_reading_v1') || '{"children":[],"books":[]}');
         const child = (st.children || []).find(c => c.id === st.activeChildId) || (st.children || [])[0] || { name: '우리 아이', grade: '초1' };
         let books = (st.books || []).filter(b => b.childId === child.id && b.status === 'completed');
         if (langFilter === 'ko') books = books.filter(b => !String(b.category || '').includes('영어'));
