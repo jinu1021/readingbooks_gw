@@ -480,6 +480,8 @@
     html.dark #engDistTotalBadge, html.dark #engDistYearBadge { color: #CBD5CF !important; }
     html.dark #koMatrixCard td, html.dark #koMatrixCard th { color: #E2EAE5 !important; }
     html.dark #koMatrixCard .text-ink-400, html.dark #koMatrixCard .text-ink-500 { color: #A6B6AE !important; }
+    .bg-\[\#065F46\] { background-color: #065F46 !important; color: #FFFFFF !important; }
+    .bg-\[\#1E40AF\] { background-color: #1E40AF !important; color: #FFFFFF !important; }
     html.dark .matrix-sticky { background-color: #1B2420 !important; }
     html.dark .matrix-total-row { background-color: #212B27 !important; }
     html.dark .matrix-head-row { background-color: #172722 !important; }
@@ -3359,9 +3361,9 @@
       }
       function _levelBadgeBg(lvl) {
         const u = _normalizeLevelCode(lvl);
-        if (u.startsWith('K')) return '#059669'; // 한국어 추천도서 (에메랄드)
-        if (u.startsWith('E')) return '#0284C7'; // 영어 추천도서 (스카이)
-        return '#D97706';
+        if (u.startsWith('K')) return '#065F46'; // 한국어 추천도서 (진한 초록)
+        if (u.startsWith('E')) return '#1E40AF'; // 영어 추천도서 (진한 파랑)
+        return '#475569';
       }
       function _coverLevelBadgeHtml(lvl, extraClass = '') {
         const norm = _normalizeLevelCode(lvl);
@@ -3924,12 +3926,11 @@
       }
 
       function getLevelBadgeColor(lv) {
-        if (!lv) return 'bg-ink-100 text-ink-600';
-        if (lv.startsWith('JK')) return 'bg-emerald-50 text-emerald-700 border border-emerald-200/70';
-        if (lv === 'J0' || lv === 'J1') return 'bg-sky-50 text-sky-700 border border-sky-200/70';
-        if (lv === 'J2' || lv === 'J3') return 'bg-amberwarm-50 text-amberwarm-600 border border-amberwarm-200/70';
-        if (lv === 'J4' || lv === 'J5') return 'bg-coral-50 text-coral-500 border border-coral-200/70';
-        return 'bg-violet-50 text-violet-700 border border-violet-200/70';
+        const u = _normalizeLevelCode(lv);
+        if (!u) return 'bg-ink-100 text-ink-600';
+        if (u.startsWith('K')) return 'bg-[#065F46] text-white';
+        if (u.startsWith('E')) return 'bg-[#1E40AF] text-white';
+        return 'bg-ink-600 text-white';
       }
 
       function getSpineColorForRec(idx) {
