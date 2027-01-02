@@ -432,6 +432,16 @@
       color: rgba(232, 237, 233, 0.68);
     }
 
+    /* Logged-out gate rules */
+    html.gw-logged-out #tab-home > :not(#homeAuthGate) { display: none !important; }
+    html.gw-logged-out #tab-books > :not(#booksLoggedOutGate):not(#booksHeaderRow) { display: none !important; }
+    html.gw-logged-out #booksViewToggle, html.gw-logged-out #booksTotalCount { display: none !important; }
+    html.gw-logged-out #fabAddBook, html.gw-logged-out #headerInboxBtn { display: none !important; }
+    html.gw-logged-out #bulkPdfCard { display: none !important; }
+    html.gw-logged-out #platformAccountCard { display: none !important; }
+    html:not(.gw-logged-out) #homeAuthGate { display: none !important; }
+    html:not(.gw-logged-out) #booksLoggedOutGate { display: none !important; }
+
     /* Dark Mode Theme */
     html.dark { color-scheme: dark; background-color: #0E1311 !important; }
     html.dark body { background-color: #0E1311 !important; color: #E8EDE9 !important; }
@@ -495,7 +505,7 @@
     <!-- Top Header -->
     <header class="app-header sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-ink-200/60 pb-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-2xl bg-forest-500 text-white flex items-center justify-center shadow-sm shrink-0">
+        <div id="secretAdminLogo" class="w-9 h-9 rounded-2xl bg-forest-500 text-white flex items-center justify-center shadow-sm shrink-0 select-none cursor-pointer">
           <i data-lucide="sprout" class="w-5 h-5"></i>
         </div>
         <div class="min-w-0">
@@ -522,6 +532,24 @@
     <main id="mainContent" class="flex-1 px-4 pt-4 pb-24 overflow-x-hidden">
       <!-- TAB 1: HOME -->
       <section id="tab-home" class="tab-view space-y-4">
+        <div id="homeAuthGate" class="bg-paper rounded-3xl p-6 shadow-card border border-ink-100 space-y-4 mt-2">
+          <div class="text-center space-y-1.5">
+            <div class="w-12 h-12 rounded-2xl bg-forest-500 text-white flex items-center justify-center mx-auto shadow-sm text-2xl">🌱</div>
+            <h2 class="text-lg font-extrabold text-ink-900">우리 아이의 독서노트</h2>
+            <p class="text-xs text-ink-500">로그인하시면 우리 아이만의 책장과 독서 기록이 열려요.</p>
+          </div>
+          <form id="homeInlineLoginForm" class="space-y-2.5">
+            <input name="username" type="text" required placeholder="아이디 (ID)" class="w-full border border-ink-200 rounded-xl px-3.5 py-3 text-sm bg-cream focus:outline-none focus:ring-2 focus:ring-forest-400/40" />
+            <input name="password" type="password" required placeholder="비밀번호 (PW)" class="w-full border border-ink-200 rounded-xl px-3.5 py-3 text-sm bg-cream focus:outline-none focus:ring-2 focus:ring-forest-400/40" />
+            <p id="homeInlineLoginErr" class="hidden text-xs font-semibold text-coral-500 text-center"></p>
+            <button type="submit" class="w-full py-3 rounded-2xl bg-forest-500 text-white text-sm font-extrabold shadow-sm active:scale-[0.99] transition">로그인</button>
+          </form>
+          <div class="pt-1 border-t border-ink-100 text-center">
+            <button type="button" id="homeOpenSignupBtn" class="w-full py-2.5 rounded-2xl bg-forest-50 text-forest-700 border border-forest-200 text-xs font-extrabold active:scale-[0.99] transition">처음이신가요? 회원가입하기</button>
+          </div>
+          <p class="text-[10px] text-ink-400 text-center">한 번 로그인하면 로그아웃하기 전까지 계속 유지됩니다.</p>
+        </div>
+
         <!-- Hero Reading Tree Card (clickable -> Bookshelf this month) -->
         <div id="heroCardBtn" role="button" tabindex="0" title="이번 달 읽은 책 보기" class="cursor-pointer rounded-3xl bg-gradient-to-br from-forest-500 via-forest-500 to-forest-700 text-white p-5 shadow-soft relative overflow-hidden active:scale-[0.99] transition">
           <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10"></div>
@@ -623,8 +651,8 @@
 
       <!-- TAB 2: BOOKSHELF -->
       <section id="tab-books" class="tab-view hidden space-y-3.5">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-lg font-extrabold text-ink-900">건우 책장</h2>
+        <div id="booksHeaderRow" class="flex items-center justify-between gap-2">
+          <h2 id="booksTabTitle" class="text-lg font-extrabold text-ink-900">우리 아이 책장</h2>
           <div class="flex items-center gap-2">
             <span id="booksTotalCount" class="text-xs font-semibold text-ink-500">0권</span>
             <div id="booksViewToggle" class="flex bg-ink-100 p-0.5 rounded-xl gap-0.5 border border-ink-200/70">
@@ -636,6 +664,13 @@
               </button>
             </div>
           </div>
+        </div>
+
+        <div id="booksLoggedOutGate" class="bg-paper rounded-3xl p-8 text-center shadow-card border border-ink-100 space-y-3 mt-2">
+          <p class="text-3xl">📚</p>
+          <h3 class="text-base font-extrabold text-ink-900">로그인이 필요합니다</h3>
+          <p class="text-xs text-ink-500 leading-relaxed">홈 화면에서 로그인하거나 회원가입하면<br/>우리 아이 이름의 책장이 열려요.</p>
+          <button type="button" id="booksGoHomeLoginBtn" class="px-5 py-2.5 rounded-2xl bg-forest-500 text-white text-xs font-extrabold active:scale-95 transition">로그인하러 가기</button>
         </div>
 
         <!-- Search Input -->
@@ -919,12 +954,12 @@
           <div id="acctActionBtns" class="flex flex-wrap gap-1.5">
             <button type="button" id="openLoginBtn" class="px-3 py-2 rounded-xl bg-forest-500 text-white text-xs font-bold active:scale-95 transition">로그인 / 회원가입</button>
             <button type="button" id="openInboxFromSettingsBtn" class="px-3 py-2 rounded-xl bg-paper border border-ink-200 text-ink-700 text-xs font-bold active:scale-95 transition">쪽지함</button>
-            <button type="button" id="openAdminBtn" class="px-3 py-2 rounded-xl bg-amberwarm-400 text-ink-900 text-xs font-bold active:scale-95 transition">관리자 페이지</button>
+            
           </div>
         </div>
 
         <!-- Bulk PDF Import / Export (Matching Sample Format) -->
-        <div class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100 space-y-3">
+        <div id="bulkPdfCard" class="bg-paper rounded-3xl p-4 shadow-card border border-ink-100 space-y-3">
           <div>
             <p class="text-sm font-extrabold text-ink-900">완독리스트 PDF 업로드 · 다운로드</p>
             <p class="text-[11px] text-ink-500 mt-0.5">샘플 양식(번호·단계·책제목·작가·출판사·쪽수·읽은날짜) 그대로 업로드하거나 일괄 PDF로 내려받아요</p>
@@ -6822,6 +6857,7 @@
       const TOKEN_KEY = 'gw_platform_token_v1';
       const USER_KEY = 'gw_platform_user_v1';
       const ADMIN_FLAG_KEY = 'gw_platform_is_admin_v1';
+      const SIGNUP_EMOJIS = ['🧒','👦','👧','🦁','🐻','🐰','🦊','🐼','🦄','🚀','⚽','🌟'];
 
       function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
       function getUser() {
@@ -6834,12 +6870,14 @@
         if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
         else localStorage.removeItem(USER_KEY);
         localStorage.setItem(ADMIN_FLAG_KEY, isAdmin ? '1' : '0');
+        document.documentElement.classList.toggle('gw-logged-out', !token);
         updateAccountUI();
       }
       function clearSession() {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_KEY);
         localStorage.removeItem(ADMIN_FLAG_KEY);
+        document.documentElement.classList.add('gw-logged-out');
         updateAccountUI();
       }
       window.__getAuthHeaders = function () {
@@ -6853,13 +6891,37 @@
 
       function toast(msg) {
         const t = document.createElement('div');
-        t.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 z-[200] px-4 py-2.5 rounded-2xl bg-ink-900 text-white text-xs font-bold shadow-xl';
+        t.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 z-[220] px-4 py-2.5 rounded-2xl bg-ink-900 text-white text-xs font-bold shadow-xl';
         t.textContent = msg;
         document.body.appendChild(t);
         setTimeout(() => t.remove(), 2600);
       }
 
+      function applyDynamicChildTitles() {
+        const u = getUser();
+        const loggedIn = !!getToken();
+        const hdrName = document.getElementById('headerChildName');
+        const hdrMeta = document.getElementById('headerChildMeta');
+        const booksTitle = document.getElementById('booksTabTitle');
+        if (!loggedIn) {
+          if (hdrName) hdrName.textContent = '우리 아이의 독서노트';
+          if (hdrMeta) hdrMeta.textContent = '로그인 후 우리 아이 책장을 시작하세요';
+          if (booksTitle) booksTitle.textContent = '우리 아이 책장';
+        } else if (u && !isAdminUser()) {
+          const nm = u.childName || u.username || '우리 아이';
+          if (hdrName) hdrName.textContent = `${nm}의 독서노트`;
+          if (booksTitle) booksTitle.textContent = `${nm} 책장`;
+        } else if (u && isAdminUser()) {
+          if (hdrName) hdrName.textContent = '독서노트 (관리자)';
+          if (booksTitle) booksTitle.textContent = '건우 책장';
+        }
+      }
+
       function updateAccountUI() {
+        const loggedIn = !!getToken();
+        document.documentElement.classList.toggle('gw-logged-out', !loggedIn);
+        applyDynamicChildTitles();
+
         const u = getUser();
         const isAdm = isAdminUser();
         const titleEl = document.getElementById('acctStatusTitle');
@@ -6877,26 +6939,16 @@
             <button type="button" id="openAdminBtn" class="px-3 py-2 rounded-xl bg-amberwarm-400 text-ink-900 text-xs font-extrabold active:scale-95 transition">관리자 페이지</button>
             <button type="button" id="openInboxFromSettingsBtn" class="px-3 py-2 rounded-xl bg-paper border border-ink-200 text-ink-700 text-xs font-bold active:scale-95 transition">쪽지함</button>
             <button type="button" id="platformLogoutBtn" class="px-3 py-2 rounded-xl bg-coral-50 text-coral-500 border border-coral-200 text-xs font-bold active:scale-95 transition">로그아웃</button>`;
-        } else if (u) {
-          titleEl.textContent = `${u.childName || u.username} (${u.username})`;
-          subEl.textContent = `${u.grade || ''} · 로그인 유지 중 (로그아웃 전까지 유지)`;
+        } else if (u && loggedIn) {
+          titleEl.textContent = `${u.avatar || '🧒'} ${u.childName || u.username} (${u.username})`;
+          subEl.textContent = `${u.grade || ''} · 로그인 유지 중`;
           badgeEl.textContent = '회원';
           badgeEl.className = 'shrink-0 px-2 py-0.5 rounded-full bg-forest-500 text-white text-[10px] font-bold';
           btnsEl.innerHTML = `
             <button type="button" id="openInboxFromSettingsBtn" class="px-3 py-2 rounded-xl bg-forest-500 text-white text-xs font-bold active:scale-95 transition">관리자와 쪽지함</button>
             <button type="button" id="platformLogoutBtn" class="px-3 py-2 rounded-xl bg-coral-50 text-coral-500 border border-coral-200 text-xs font-bold active:scale-95 transition">로그아웃</button>`;
-        } else {
-          titleEl.textContent = '건우 기존 책장';
-          subEl.textContent = '로그인/회원가입 시 아이별 독립 책장으로 전환돼요';
-          badgeEl.textContent = '게스트';
-          badgeEl.className = 'shrink-0 px-2 py-0.5 rounded-full bg-ink-100 text-ink-600 text-[10px] font-bold';
-          btnsEl.innerHTML = `
-            <button type="button" id="openLoginBtn" class="px-3 py-2 rounded-xl bg-forest-500 text-white text-xs font-bold active:scale-95 transition">로그인 / 회원가입</button>
-            <button type="button" id="openAdminBtn" class="px-3 py-2 rounded-xl bg-amberwarm-400 text-ink-900 text-xs font-bold active:scale-95 transition">관리자 설정/로그인</button>`;
         }
 
-        const loginBtn = document.getElementById('openLoginBtn');
-        if (loginBtn) loginBtn.addEventListener('click', () => openAuthModal('login'));
         const adminBtn = document.getElementById('openAdminBtn');
         if (adminBtn) adminBtn.addEventListener('click', () => isAdminUser() ? openAdminModal() : openAuthModal('admin'));
         const inboxBtn = document.getElementById('openInboxFromSettingsBtn');
@@ -6905,13 +6957,62 @@
         if (logoutBtn) logoutBtn.addEventListener('click', async () => {
           try { await fetch(`${API_BASE}/auth/logout`, { method: 'POST', headers: window.__getAuthHeaders() }); } catch {}
           clearSession();
-          toast('로그아웃되었습니다. 새로고침하면 반영돼요.');
+          toast('로그아웃되었습니다.');
+          setTimeout(() => location.reload(), 250);
         });
+      }
+
+      async function performLogin(rawUsername, rawPassword, errEl) {
+        const username = String(rawUsername || '').trim();
+        const password = String(rawPassword || '');
+        if (!username || !password) {
+          if (errEl) { errEl.textContent = 'ID와 비밀번호를 입력해 주세요.'; errEl.classList.remove('hidden'); }
+          return false;
+        }
+        try {
+          const r = await fetch(`${API_BASE}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password }),
+          });
+          const d = await r.json().catch(() => null);
+          if (r.ok && d && d.ok) {
+            setSession(d.token, d.user, !!d.isAdmin);
+            refreshUnreadBadge();
+            toast(d.isAdmin ? '관리자로 로그인했어요!' : `${d.user.childName || d.user.username} 책장으로 로그인했어요!`);
+            if (d.isAdmin) openAdminModal();
+            else setTimeout(() => location.reload(), 300);
+            return true;
+          }
+          // Fallback for gw10 / gw10! if Worker hasn't been redeployed yet
+          if (username.toLowerCase() === 'gw10' && password === 'gw10!') {
+            const gwUser = { id: '__legacy_gw__', username: 'gw10', childName: '건우', birthYear: 2019, grade: '초2', avatar: '🧒', isLegacyGeonwoo: true, isAdmin: false };
+            setSession('local_gw10_session', gwUser, false);
+            toast('건우 책장으로 로그인했어요!');
+            setTimeout(() => location.reload(), 300);
+            return true;
+          }
+          if (errEl) { errEl.textContent = (d && d.error) || 'ID 또는 비밀번호가 올바르지 않습니다.'; errEl.classList.remove('hidden'); }
+          return false;
+        } catch {
+          if (username.toLowerCase() === 'gw10' && password === 'gw10!') {
+            const gwUser = { id: '__legacy_gw__', username: 'gw10', childName: '건우', birthYear: 2019, grade: '초2', avatar: '🧒', isLegacyGeonwoo: true, isAdmin: false };
+            setSession('local_gw10_session', gwUser, false);
+            toast('건우 책장으로 로그인했어요!');
+            setTimeout(() => location.reload(), 300);
+            return true;
+          }
+          if (errEl) { errEl.textContent = '서버 연결 오류입니다. 잠시 후 다시 시도해 주세요.'; errEl.classList.remove('hidden'); }
+          return false;
+        }
       }
 
       async function refreshUnreadBadge() {
         const badge = document.getElementById('headerUnreadBadge');
-        if (!badge || !getToken()) { if (badge) badge.classList.add('hidden'); return; }
+        if (!badge || !getToken() || getToken() === 'local_gw10_session') {
+          if (badge) badge.classList.add('hidden');
+          return;
+        }
         try {
           const r = await fetch(`${API_BASE}/messages`, { headers: window.__getAuthHeaders() });
           if (!r.ok) return;
@@ -6938,125 +7039,47 @@
         return ov;
       }
 
-      function openAuthModal(defaultTab = 'login') {
+      function openAuthModal(defaultTab = 'signup') {
+        const isHiddenAdmin = defaultTab === 'admin';
         const ov = createOverlay('platformAuthOverlay', `
-          <div class="bg-paper rounded-3xl w-full max-w-sm shadow-2xl border border-ink-200 overflow-hidden">
-            <div class="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
-              <h3 class="text-base font-extrabold text-ink-900">계정 · 회원가입</h3>
+          <div class="bg-paper rounded-3xl w-full max-w-sm shadow-2xl border border-ink-200 overflow-hidden max-h-[90dvh] flex flex-col">
+            <div class="px-5 py-4 border-b border-ink-100 flex items-center justify-between shrink-0">
+              <h3 class="text-base font-extrabold text-ink-900">${isHiddenAdmin ? '관리자 설정 / 로그인' : '회원가입'}</h3>
               <button type="button" id="paClose" class="w-8 h-8 rounded-full bg-ink-100 text-ink-600 flex items-center justify-center">✕</button>
             </div>
-            <div class="px-5 pt-3">
-              <div class="flex bg-ink-100 p-1 rounded-xl gap-1 text-xs font-bold">
-                <button type="button" data-pa-tab="login" class="flex-1 py-1.5 rounded-lg">로그인</button>
-                <button type="button" data-pa-tab="signup" class="flex-1 py-1.5 rounded-lg">회원가입</button>
-                <button type="button" data-pa-tab="admin" class="flex-1 py-1.5 rounded-lg">관리자 설정</button>
-              </div>
-            </div>
-            <div id="paBody" class="p-5 space-y-3"></div>
+            <div id="paBody" class="p-5 overflow-y-auto space-y-3"></div>
           </div>
         `);
         ov.querySelector('#paClose').addEventListener('click', () => ov.remove());
         const body = ov.querySelector('#paBody');
-        let curTab = defaultTab;
 
-        async function drawTab() {
-          ov.querySelectorAll('[data-pa-tab]').forEach(btn => {
-            const act = btn.dataset.paTab === curTab;
-            btn.className = `flex-1 py-1.5 rounded-lg transition ${act ? 'bg-paper text-forest-600 shadow-sm' : 'text-ink-500'}`;
-          });
-          if (curTab === 'login') {
-            body.innerHTML = `
-              <form id="paLoginForm" class="space-y-2.5">
-                <input name="username" required placeholder="아이디 (ID)" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
-                <input name="password" type="password" required placeholder="비밀번호 (PW)" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
-                <p id="paErr" class="hidden text-xs font-semibold text-coral-500"></p>
-                <button type="submit" class="w-full py-3 rounded-2xl bg-forest-500 text-white text-sm font-extrabold">로그인</button>
-                <p class="text-[11px] text-ink-400 text-center">한 번 로그인하면 로그아웃 전까지 계속 유지됩니다.</p>
-              </form>`;
-            body.querySelector('#paLoginForm').addEventListener('submit', async (e) => {
-              e.preventDefault();
-              const fd = new FormData(e.target);
-              const errEl = body.querySelector('#paErr');
-              errEl.classList.add('hidden');
-              try {
-                const r = await fetch(`${API_BASE}/auth/login`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ username: fd.get('username'), password: fd.get('password') }),
-                });
-                const d = await r.json();
-                if (!r.ok || !d.ok) { errEl.textContent = d.error || '로그인 실패'; errEl.classList.remove('hidden'); return; }
-                setSession(d.token, d.user, !!d.isAdmin);
-                ov.remove();
-                toast(d.isAdmin ? '관리자로 로그인했어요!' : `${d.user.childName || d.user.username} 책장으로 로그인했어요!`);
-                refreshUnreadBadge();
-                if (d.isAdmin) openAdminModal();
-                else setTimeout(() => location.reload(), 400);
-              } catch {
-                errEl.textContent = '서버 연결 오류입니다. Worker 배포 상태를 확인해 주세요.';
-                errEl.classList.remove('hidden');
-              }
-            });
-          } else if (curTab === 'signup') {
-            body.innerHTML = `
-              <form id="paSignupForm" class="space-y-2.5">
-                <input name="username" required minlength="2" placeholder="사용할 아이디 (ID)" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
-                <input name="password" type="password" required minlength="4" placeholder="비밀번호 (4자 이상)" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
-                <input name="childName" required placeholder="아이 이름 (예: 지민)" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
-                <div class="grid grid-cols-2 gap-2">
-                  <input name="birthYear" type="number" min="2008" max="2026" value="2019" placeholder="출생연도" class="border border-ink-200 rounded-xl px-3 py-2.5 text-sm" />
-                  <select name="grade" class="border border-ink-200 rounded-xl px-3 py-2.5 text-sm bg-paper">
-                    <option value="유아">유아</option><option value="초1" selected>초1</option><option value="초2">초2</option>
-                    <option value="초3">초3</option><option value="초4">초4</option><option value="초5">초5</option>
-                    <option value="초6">초6</option><option value="중등">중등</option><option value="중3이상">중3이상</option>
-                  </select>
-                </div>
-                <p id="paErr" class="hidden text-xs font-semibold text-coral-500"></p>
-                <button type="submit" class="w-full py-3 rounded-2xl bg-forest-500 text-white text-sm font-extrabold">빈 책장으로 회원가입</button>
-              </form>`;
-            body.querySelector('#paSignupForm').addEventListener('submit', async (e) => {
-              e.preventDefault();
-              const fd = new FormData(e.target);
-              const errEl = body.querySelector('#paErr');
-              errEl.classList.add('hidden');
-              try {
-                const r = await fetch(`${API_BASE}/auth/signup`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    username: fd.get('username'),
-                    password: fd.get('password'),
-                    childName: fd.get('childName'),
-                    birthYear: Number(fd.get('birthYear')) || 2019,
-                    grade: fd.get('grade'),
-                  }),
-                });
-                const d = await r.json();
-                if (!r.ok || !d.ok) { errEl.textContent = d.error || '회원가입 실패'; errEl.classList.remove('hidden'); return; }
-                setSession(d.token, d.user, false);
-                if (d.state) localStorage.setItem('child_reading_tracker_v2', JSON.stringify(d.state));
-                ov.remove();
-                toast(`${d.user.childName}의 새 빈 책장이 만들어졌어요!`);
-                setTimeout(() => location.reload(), 450);
-              } catch {
-                errEl.textContent = '서버 연결 오류입니다. Worker 배포 상태를 확인해 주세요.';
-                errEl.classList.remove('hidden');
-              }
-            });
-          } else {
-            body.innerHTML = `
-              <form id="paAdminForm" class="space-y-2.5">
-                <p class="text-[11px] text-ink-500 leading-relaxed">관리자 ID와 비밀번호를 직접 설정합니다. (이미 설정되어 있다면 관리자 로그인 후 변경 가능)</p>
-                <input name="username" required minlength="2" placeholder="관리자 ID" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
-                <input name="password" type="password" required minlength="4" placeholder="관리자 비밀번호 (4자 이상)" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
-                <p id="paErr" class="hidden text-xs font-semibold text-coral-500"></p>
-                <button type="submit" class="w-full py-3 rounded-2xl bg-amberwarm-400 text-ink-900 text-sm font-extrabold">관리자 계정 저장</button>
-              </form>`;
-            body.querySelector('#paAdminForm').addEventListener('submit', async (e) => {
-              e.preventDefault();
-              const fd = new FormData(e.target);
-              const errEl = body.querySelector('#paErr');
-              errEl.classList.add('hidden');
+        if (isHiddenAdmin) {
+          body.innerHTML = `
+            <div class="flex bg-ink-100 p-1 rounded-xl gap-1 text-xs font-bold mb-2">
+              <button type="button" id="admTabLogin" class="flex-1 py-1.5 rounded-lg bg-paper text-forest-600 shadow-sm">관리자 로그인</button>
+              <button type="button" id="admTabSetup" class="flex-1 py-1.5 rounded-lg text-ink-500">최초/변경 설정</button>
+            </div>
+            <form id="paAdminForm" class="space-y-2.5">
+              <input name="username" required minlength="2" placeholder="관리자 ID" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
+              <input name="password" type="password" required minlength="4" placeholder="관리자 비밀번호 (4자 이상)" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
+              <p id="paErr" class="hidden text-xs font-semibold text-coral-500"></p>
+              <button id="paAdmSubmit" type="submit" class="w-full py-3 rounded-2xl bg-amberwarm-400 text-ink-900 text-sm font-extrabold">관리자 로그인</button>
+            </form>`;
+          let admMode = 'login';
+          const tL = body.querySelector('#admTabLogin');
+          const tS = body.querySelector('#admTabSetup');
+          const sBtn = body.querySelector('#paAdmSubmit');
+          tL.addEventListener('click', () => { admMode = 'login'; tL.className = 'flex-1 py-1.5 rounded-lg bg-paper text-forest-600 shadow-sm'; tS.className = 'flex-1 py-1.5 rounded-lg text-ink-500'; sBtn.textContent = '관리자 로그인'; });
+          tS.addEventListener('click', () => { admMode = 'setup'; tS.className = 'flex-1 py-1.5 rounded-lg bg-paper text-forest-600 shadow-sm'; tL.className = 'flex-1 py-1.5 rounded-lg text-ink-500'; sBtn.textContent = '관리자 계정 저장'; });
+          body.querySelector('#paAdminForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const errEl = body.querySelector('#paErr');
+            errEl.classList.add('hidden');
+            if (admMode === 'login') {
+              const ok = await performLogin(fd.get('username'), fd.get('password'), errEl);
+              if (ok) ov.remove();
+            } else {
               try {
                 const r = await fetch(`${API_BASE}/admin/setup`, {
                   method: 'POST',
@@ -7073,17 +7096,78 @@
                 errEl.textContent = '서버 연결 오류입니다. Worker 배포 상태를 확인해 주세요.';
                 errEl.classList.remove('hidden');
               }
-            });
-          }
+            }
+          });
+          return;
         }
-        ov.querySelectorAll('[data-pa-tab]').forEach(btn => {
-          btn.addEventListener('click', () => { curTab = btn.dataset.paTab; drawTab(); });
+
+        // Signup form with NO default 2019 value, clear placeholders, and child avatar emoji picker!
+        let pickedEmoji = '🧒';
+        body.innerHTML = `
+          <form id="paSignupForm" class="space-y-3">
+            <div>
+              <p class="text-[11px] font-bold text-ink-700 mb-1.5">아이 아이콘 선택</p>
+              <div id="paEmojiGrid" class="grid grid-cols-6 gap-1.5">
+                ${SIGNUP_EMOJIS.map(em => `<button type="button" data-pa-emoji="${em}" class="h-10 rounded-xl border text-lg flex items-center justify-center transition ${em === pickedEmoji ? 'bg-forest-50 border-2 border-forest-500' : 'bg-cream border-ink-200'}">${em}</button>`).join('')}
+              </div>
+            </div>
+            <input name="username" required minlength="2" placeholder="사용할 아이디 (ID)" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
+            <input name="password" type="password" required minlength="4" placeholder="비밀번호 (4자 이상)" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
+            <input name="childName" required placeholder="아이 이름 (예: 건우)" class="w-full border border-ink-200 rounded-xl px-3.5 py-2.5 text-sm" />
+            <div class="grid grid-cols-2 gap-2">
+              <input name="birthYear" type="number" min="2008" max="2026" placeholder="출생년도 (예: 2019)" class="border border-ink-200 rounded-xl px-3 py-2.5 text-sm" />
+              <select name="grade" class="border border-ink-200 rounded-xl px-3 py-2.5 text-sm bg-paper">
+                <option value="유아">유아</option><option value="초1">초1</option><option value="초2">초2</option>
+                <option value="초3">초3</option><option value="초4">초4</option><option value="초5">초5</option>
+                <option value="초6">초6</option><option value="중등">중등</option><option value="중3이상">중3이상</option>
+              </select>
+            </div>
+            <p id="paErr" class="hidden text-xs font-semibold text-coral-500"></p>
+            <button type="submit" class="w-full py-3 rounded-2xl bg-forest-500 text-white text-sm font-extrabold">우리 아이 빈 책장 만들기</button>
+          </form>`;
+        body.querySelectorAll('[data-pa-emoji]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            pickedEmoji = btn.dataset.paEmoji;
+            body.querySelectorAll('[data-pa-emoji]').forEach(b => {
+              const act = b.dataset.paEmoji === pickedEmoji;
+              b.className = `h-10 rounded-xl border text-lg flex items-center justify-center transition ${act ? 'bg-forest-50 border-2 border-forest-500' : 'bg-cream border-ink-200'}`;
+            });
+          });
         });
-        drawTab();
+        body.querySelector('#paSignupForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const errEl = body.querySelector('#paErr');
+          errEl.classList.add('hidden');
+          try {
+            const r = await fetch(`${API_BASE}/auth/signup`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                username: fd.get('username'),
+                password: fd.get('password'),
+                childName: fd.get('childName'),
+                birthYear: Number(fd.get('birthYear')) || 2019,
+                grade: fd.get('grade'),
+                avatar: pickedEmoji,
+              }),
+            });
+            const d = await r.json();
+            if (!r.ok || !d.ok) { errEl.textContent = d.error || '회원가입 실패'; errEl.classList.remove('hidden'); return; }
+            setSession(d.token, d.user, false);
+            if (d.state) localStorage.setItem('child_reading_tracker_v2', JSON.stringify(d.state));
+            ov.remove();
+            toast(`${d.user.childName}의 새 빈 책장이 만들어졌어요!`);
+            setTimeout(() => location.reload(), 400);
+          } catch {
+            errEl.textContent = '서버 연결 오류입니다. Worker 배포 상태를 확인해 주세요.';
+            errEl.classList.remove('hidden');
+          }
+        });
       }
 
       async function openInboxModal(initialToUserId = '') {
-        if (!getToken()) { openAuthModal('login'); return; }
+        if (!getToken()) { toast('먼저 로그인해 주세요.'); return; }
         const isAdm = isAdminUser();
         const ov = createOverlay('platformInboxOverlay', `
           <div class="bg-paper rounded-3xl w-full max-w-md max-h-[82dvh] flex flex-col shadow-2xl border border-ink-200 overflow-hidden">
@@ -7103,7 +7187,6 @@
         `);
         ov.querySelector('#ibClose').addEventListener('click', () => ov.remove());
         const listEl = ov.querySelector('#ibList');
-
         async function loadMsgs() {
           try {
             const r = await fetch(`${API_BASE}/messages`, { headers: window.__getAuthHeaders() });
@@ -7115,13 +7198,7 @@
               listEl.innerHTML = msgs.map(m => {
                 const mine = isAdm ? m.from === '__admin__' : m.from !== '__admin__';
                 const dt = new Date(m.createdAt || Date.now()).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-                return `
-                  <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
-                    <div class="max-w-[82%] rounded-2xl px-3 py-2 ${mine ? 'bg-forest-500 text-white' : 'bg-cream border border-ink-100 text-ink-900'}">
-                      <p class="text-[10px] opacity-75 font-bold mb-0.5">${esc(m.fromName)} · ${dt}</p>
-                      <p class="leading-relaxed break-words">${esc(m.text)}</p>
-                    </div>
-                  </div>`;
+                return `<div class="flex ${mine ? 'justify-end' : 'justify-start'}"><div class="max-w-[82%] rounded-2xl px-3 py-2 ${mine ? 'bg-forest-500 text-white' : 'bg-cream border border-ink-100 text-ink-900'}"><p class="text-[10px] opacity-75 font-bold mb-0.5">${esc(m.fromName)} · ${dt}</p><p class="leading-relaxed break-words">${esc(m.text)}</p></div></div>`;
               }).join('');
             }
             await fetch(`${API_BASE}/messages/read`, {
@@ -7139,19 +7216,14 @@
           const text = ov.querySelector('#ibText').value.trim();
           const to = isAdm ? (ov.querySelector('#ibToInput')?.value || '').trim() : '__admin__';
           if (!text) return;
-          if (isAdm && !to) { toast('받는 회원 ID를 입력하거나 관리자 페이지에서 회원을 선택해 주세요.'); return; }
+          if (isAdm && !to) { toast('받는 회원 ID를 입력해 주세요.'); return; }
           const r = await fetch(`${API_BASE}/messages`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...window.__getAuthHeaders() },
             body: JSON.stringify({ to, text }),
           });
-          if (r.ok) {
-            ov.querySelector('#ibText').value = '';
-            loadMsgs();
-            toast('쪽지를 보냈어요!');
-          } else {
-            toast('쪽지 전송에 실패했어요.');
-          }
+          if (r.ok) { ov.querySelector('#ibText').value = ''; loadMsgs(); toast('쪽지를 보냈어요!'); }
+          else toast('쪽지 전송에 실패했어요.');
         });
         loadMsgs();
       }
@@ -7185,28 +7257,24 @@
           const members = d.members || [];
           const totalBooks = members.reduce((s, m) => s + (m.totalBooks || 0), 0);
           const totalPages = members.reduce((s, m) => s + (m.totalPages || 0), 0);
-          const cards = members.map(m => `
-            <div class="rounded-2xl bg-cream border border-ink-100 p-3 space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <p class="text-sm font-extrabold text-ink-900">${esc(m.childName)} <span class="text-[11px] font-bold text-ink-500">${esc(m.grade)} · ${esc(m.username)}</span></p>
-                  <p class="text-[11px] text-ink-500 mt-0.5">총 ${m.totalBooks}권 (완독 ${m.completed} · 읽는 중 ${m.reading}) · ${(m.totalPages || 0).toLocaleString()}쪽</p>
-                  <p class="text-[10px] text-ink-400 mt-0.5">최근 활동: ${esc(m.lastActivity || '기록 없음')}</p>
-                </div>
-                <button type="button" data-adm-msg="${esc(m.id)}" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-forest-500 text-white text-[10px] font-bold">쪽지${m.unreadFromMember ? ` (${m.unreadFromMember})` : ''}</button>
-              </div>
-              ${(m.recentBooks && m.recentBooks.length) ? `
-                <div class="pt-1.5 border-t border-ink-200/70 space-y-0.5">
-                  ${m.recentBooks.slice(0, 3).map(rb => `<p class="text-[10px] text-ink-600 truncate">• ${esc(rb.date || '')} ${esc(rb.title)} (${rb.pages}쪽)</p>`).join('')}
-                </div>` : ''}
-            </div>`).join('');
           body.innerHTML = `
             <div class="grid grid-cols-3 gap-2">
               <div class="rounded-2xl bg-forest-50 border border-forest-200 p-2.5 text-center"><p class="text-[10px] text-forest-700 font-bold">가입 회원</p><p class="text-base font-extrabold text-forest-700">${members.length}명</p></div>
               <div class="rounded-2xl bg-sky-50 border border-sky-200 p-2.5 text-center"><p class="text-[10px] text-sky-700 font-bold">누적 도서</p><p class="text-base font-extrabold text-sky-700">${totalBooks}권</p></div>
               <div class="rounded-2xl bg-amberwarm-50 border border-amberwarm-200 p-2.5 text-center"><p class="text-[10px] text-amberwarm-700 font-bold">누적 쪽수</p><p class="text-base font-extrabold text-amberwarm-700">${totalPages.toLocaleString()}</p></div>
             </div>
-            ${members.length ? cards : `<p class="text-center text-ink-400 py-8">아직 가입한 회원이 없어요.</p>`}`;
+            ${members.length ? members.map(m => `
+              <div class="rounded-2xl bg-cream border border-ink-100 p-3 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="text-sm font-extrabold text-ink-900">${esc(m.childName)} <span class="text-[11px] font-bold text-ink-500">${esc(m.grade)} · ${esc(m.username)}</span></p>
+                    <p class="text-[11px] text-ink-500 mt-0.5">총 ${m.totalBooks}권 (완독 ${m.completed} · 읽는 중 ${m.reading}) · ${(m.totalPages || 0).toLocaleString()}쪽</p>
+                    <p class="text-[10px] text-ink-400 mt-0.5">최근 활동: ${esc(m.lastActivity || '기록 없음')}</p>
+                  </div>
+                  <button type="button" data-adm-msg="${esc(m.id)}" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-forest-500 text-white text-[10px] font-bold">쪽지${m.unreadFromMember ? ` (${m.unreadFromMember})` : ''}</button>
+                </div>
+                ${(m.recentBooks && m.recentBooks.length) ? `<div class="pt-1.5 border-t border-ink-200/70 space-y-0.5">${m.recentBooks.slice(0, 3).map(rb => `<p class="text-[10px] text-ink-600 truncate">• ${esc(rb.date || '')} ${esc(rb.title)} (${rb.pages}쪽)</p>`).join('')}</div>` : ''}
+              </div>`).join('') : `<p class="text-center text-ink-400 py-8">아직 가입한 회원이 없어요.</p>`}`;
           body.querySelectorAll('[data-adm-msg]').forEach(btn => {
             btn.addEventListener('click', () => openInboxModal(btn.dataset.admMsg));
           });
@@ -7215,15 +7283,10 @@
         }
       }
 
-      // ===== Bulk PDF Import (Matching Sample PDF Columns) =====
       async function handleBulkPdfUpload(file) {
         const stEl = document.getElementById('bulkPdfStatus');
         const showSt = (msg) => { if (stEl) { stEl.classList.remove('hidden'); stEl.textContent = msg; } };
-        if (!file) return;
-        if (!window.pdfjsLib) {
-          showSt('PDF 분석 라이브러리를 불러오지 못했어요. 인터넷 연결 후 새로고침해 주세요.');
-          return;
-        }
+        if (!file || !window.pdfjsLib) { showSt('PDF 분석 라이브러리를 불러오지 못했어요.'); return; }
         window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         showSt('PDF 파일을 분석하고 있어요...');
         try {
@@ -7233,7 +7296,6 @@
           for (let p = 1; p <= pdf.numPages; p++) {
             const page = await pdf.getPage(p);
             const tc = await page.getTextContent();
-            // Group text items by rounded Y coordinate
             const byY = new Map();
             for (const it of tc.items) {
               const s = String(it.str || '').trim();
@@ -7247,7 +7309,6 @@
             }
             const lines = Array.from(byY.entries()).sort((a, b) => b[0] - a[0]).map(([, arr]) => arr.sort((a, b) => a.x - b.x).map(o => o.s).join(' ').trim());
             for (const line of lines) {
-              // Matches: 1127 JK3 제목 ... 40 26. 12. 20
               const m = line.match(/^(\d{1,5})\s+((?:JK|K|J|E)[0-9-]+)\s+(.+?)\s+(\d{1,4})\s+(\d{2})\.\s*(\d{1,2})\.\s*(\d{1,2})(?:\s.*)?$/i);
               if (!m) continue;
               let rawLv = m[2].toUpperCase();
@@ -7258,64 +7319,30 @@
               const pages = Math.max(1, Number(m[4]) || 40);
               const dateIso = `20${m[5]}-${String(m[6]).padStart(2, '0')}-${String(m[7]).padStart(2, '0')}`;
               const isEng = rawLv.startsWith('E') || (!/[가-힣]/.test(titleChunk) && /[A-Za-z]/.test(titleChunk));
-              rows.push({
-                level: rawLv,
-                title: rawLv ? `[${rawLv}] ${titleChunk}` : titleChunk,
-                pages,
-                date: dateIso,
-                category: isEng ? '영어책' : '그림책',
-              });
+              rows.push({ level: rawLv, title: rawLv ? `[${rawLv}] ${titleChunk}` : titleChunk, pages, date: dateIso, category: isEng ? '영어책' : '그림책' });
             }
           }
-          if (!rows.length) {
-            showSt('샘플 PDF 양식(번호·단계·책제목·쪽수·읽은날짜)과 일치하는 행을 찾지 못했어요.');
-            return;
-          }
-          const rawState = localStorage.getItem('child_reading_tracker_v2');
-          const st = rawState ? JSON.parse(rawState) : null;
-          if (!st || !Array.isArray(st.books)) { showSt('책장 상태를 불러오지 못했어요.'); return; }
+          if (!rows.length) { showSt('샘플 PDF 양식과 일치하는 행을 찾지 못했어요.'); return; }
+          const st = JSON.parse(localStorage.getItem('child_reading_tracker_v2') || 'null');
+          if (!st || !Array.isArray(st.books)) return;
           const existingKeys = new Set(st.books.map(b => `${String(b.title).toLowerCase()}|${b.completedAt || b.startedAt || ''}`));
           let added = 0;
           rows.forEach((r, idx) => {
             const k = `${r.title.toLowerCase()}|${r.date}`;
             if (existingKeys.has(k)) return;
             existingKeys.add(k);
-            st.books.push({
-              id: `b_pdf_${Date.now()}_${idx}`,
-              childId: st.activeChildId,
-              title: r.title,
-              level: r.level,
-              author: '',
-              isbn: '',
-              coverUrl: '',
-              summary: '',
-              category: r.category,
-              color: r.category === '영어책' ? 'sky' : 'emerald',
-              status: 'completed',
-              totalPages: r.pages,
-              currentPage: r.pages,
-              rating: 0,
-              minutes: 0,
-              addedAt: r.date,
-              startedAt: r.date,
-              completedAt: r.date,
-              notes: [],
-            });
+            st.books.push({ id: `b_pdf_${Date.now()}_${idx}`, childId: st.activeChildId, title: r.title, level: r.level, author: '', isbn: '', coverUrl: '', summary: '', category: r.category, color: r.category === '영어책' ? 'sky' : 'emerald', status: 'completed', totalPages: r.pages, currentPage: r.pages, rating: 0, minutes: 0, addedAt: r.date, startedAt: r.date, completedAt: r.date, notes: [] });
             added++;
           });
           st.updatedAt = Date.now();
           localStorage.setItem('child_reading_tracker_v2', JSON.stringify(st));
-          showSt(`총 ${rows.length}행 분석 완료! 신규 ${added}권을 책장에 추가했어요. 새로고침해 확인해 주세요.`);
+          showSt(`총 ${rows.length}행 분석 완료! 신규 ${added}권을 추가했어요. 새로고침해 확인해 주세요.`);
           toast(`PDF에서 ${added}권을 추가했어요!`);
-        } catch (err) {
-          showSt('PDF 파일을 읽는 중 오류가 발생했어요.');
-        }
+        } catch { showSt('PDF 파일을 읽는 중 오류가 발생했어요.'); }
       }
 
-      // ===== Bulk PDF Export (Exact Sample PDF Format via Print-to-PDF) =====
       function exportReadingListPdf(langFilter) {
-        const rawState = localStorage.getItem('child_reading_tracker_v2');
-        const st = rawState ? JSON.parse(rawState) : { children: [], books: [] };
+        const st = JSON.parse(localStorage.getItem('child_reading_tracker_v2') || '{"children":[],"books":[]}');
         const child = (st.children || []).find(c => c.id === st.activeChildId) || (st.children || [])[0] || { name: '우리 아이', grade: '초1' };
         let books = (st.books || []).filter(b => b.childId === child.id && b.status === 'completed');
         if (langFilter === 'ko') books = books.filter(b => !String(b.category || '').includes('영어'));
@@ -7325,39 +7352,81 @@
         const label = langFilter === 'ko' ? '한글책' : (langFilter === 'en' ? '영어책' : '전체');
         const rowsHtml = books.map((b, i) => {
           const num = books.length - i;
-          const lv = b.level || '';
           const cleanT = String(b.title || '').replace(/^\[(?:JK|K|J|E)\w*\d+\]\s*/i, '');
           const d = String(b.completedAt || b.startedAt || '');
           const m = d.match(/^\d{2}(\d{2})-(\d{2})-(\d{2})/);
           const dFmt = m ? `${m[1]}. ${m[2]}. ${m[3]}` : d;
-          return `<tr>
-            <td style="text-align:center;">${num}</td>
-            <td style="text-align:center;">${esc(lv || '-')}</td>
-            <td>${esc(cleanT)}</td>
-            <td>${esc(b.author || '')}</td>
-            <td>${esc(b.publisher || '')}</td>
-            <td style="text-align:right;">${Number(b.totalPages) || 0}</td>
-            <td style="text-align:center;">${esc(dFmt)}</td>
-            <td style="text-align:center;">${b.rating ? '★'.repeat(b.rating) : ''}</td>
-          </tr>`;
+          return `<tr><td style="text-align:center;">${num}</td><td style="text-align:center;">${esc(b.level || '-')}</td><td>${esc(cleanT)}</td><td>${esc(b.author || '')}</td><td>${esc(b.publisher || '')}</td><td style="text-align:right;">${Number(b.totalPages) || 0}</td><td style="text-align:center;">${esc(dFmt)}</td><td style="text-align:center;">${b.rating ? '★'.repeat(b.rating) : ''}</td></tr>`;
         }).join('');
         const w = window.open('', '_blank');
         if (!w) { toast('팝업 차단을 해제해 주세요.'); return; }
-        w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>완독리스트_${label}_${esc(child.name)}</title>
-          <style>
-            @page { size: A4; margin: 14mm; }
-            body { font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; color: #111; font-size: 11px; }
-            .hdr { font-size: 13px; font-weight: 800; margin-bottom: 10px; padding: 8px 10px; background: #f3f4f6; border: 1px solid #d1d5db; }
-            table { width: 100%; border-collapse: collapse; }
-            th, td { border: 1px solid #d1d5db; padding: 5px 6px; font-size: 10.5px; }
-            th { background: #e5e7eb; font-weight: 700; }
-            @media print { .no-print { display: none; } }
-          </style></head><body>
-          <div class="no-print" style="margin-bottom:10px;"><button onclick="window.print()" style="padding:8px 14px; font-weight:700; cursor:pointer;">PDF로 저장 / 인쇄</button></div>
-          <div class="hdr">▣ 책벌레 대화명 : ${esc(child.name)} &nbsp;&nbsp; 학년 : ${esc(child.grade || '초1')} &nbsp;&nbsp; 총읽은수 : ${totalPages.toLocaleString()}쪽 (${label} ${books.length}권)</div>
-          <table><thead><tr><th>번호</th><th>단계</th><th>책제목</th><th>작가</th><th>출판사</th><th>쪽수</th><th>읽은날짜</th><th>평가</th></tr></thead>
-          <tbody>${rowsHtml || '<tr><td colspan="8" style="text-align:center; padding:20px;">완독한 책이 없습니다.</td></tr>'}</tbody></table>
-          <script>setTimeout(() => window.print(), 400);<\/script></body></html>`);
+        w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>완독리스트_${label}_${esc(child.name)}</title><style>@page{size:A4;margin:14mm;}body{font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#111;font-size:11px;}.hdr{font-size:13px;font-weight:800;margin-bottom:10px;padding:8px 10px;background:#f3f4f6;border:1px solid #d1d5db;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #d1d5db;padding:5px 6px;font-size:10.5px;}th{background:#e5e7eb;font-weight:700;}@media print{.no-print{display:none;}}</style></head><body><div class="no-print" style="margin-bottom:10px;"><button onclick="window.print()" style="padding:8px 14px;font-weight:700;cursor:pointer;">PDF로 저장 / 인쇄</button></div><div class="hdr">▣ 책벌레 대화명 : ${esc(child.name)} &nbsp;&nbsp; 학년 : ${esc(child.grade || '초1')} &nbsp;&nbsp; 총읽은수 : ${totalPages.toLocaleString()}쪽 (${label} ${books.length}권)</div><table><thead><tr><th>번호</th><th>단계</th><th>책제목</th><th>작가</th><th>출판사</th><th>쪽수</th><th>읽은날짜</th><th>평가</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="8" style="text-align:center;padding:20px;">완독한 책이 없습니다.</td></tr>'}</tbody></table><script>setTimeout(()=>window.print(),400);<\/script></body></html>`);
+        w.document.close();
+      }
+
+      // Wire events
+      document.addEventListener('DOMContentLoaded', () => {
+        updateAccountUI();
+        refreshUnreadBadge();
+
+        // Keep dynamic titles synced after initial renderAll()
+        setTimeout(applyDynamicChildTitles, 60);
+        setTimeout(applyDynamicChildTitles, 300);
+
+        // Home inline login form
+        const homeForm = document.getElementById('homeInlineLoginForm');
+        if (homeForm) {
+          homeForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(homeForm);
+            const errEl = document.getElementById('homeInlineLoginErr');
+            if (errEl) errEl.classList.add('hidden');
+            await performLogin(fd.get('username'), fd.get('password'), errEl);
+          });
+        }
+        const homeSignupBtn = document.getElementById('homeOpenSignupBtn');
+        if (homeSignupBtn) homeSignupBtn.addEventListener('click', () => openAuthModal('signup'));
+
+        // Books logged-out button -> jump to home login
+        const goHomeBtn = document.getElementById('booksGoHomeLoginBtn');
+        if (goHomeBtn) {
+          goHomeBtn.addEventListener('click', () => {
+            const navHome = document.querySelector('[data-tab="home"]');
+            if (navHome) navHome.click();
+          });
+        }
+
+        // Hidden Admin Entry: tap the top-left sprout logo 5 times within 2.5 seconds!
+        let _secretTaps = 0;
+        let _secretTimer = null;
+        const secretLogo = document.getElementById('secretAdminLogo');
+        if (secretLogo) {
+          secretLogo.addEventListener('click', () => {
+            _secretTaps++;
+            clearTimeout(_secretTimer);
+            _secretTimer = setTimeout(() => { _secretTaps = 0; }, 2500);
+            if (_secretTaps >= 5) {
+              _secretTaps = 0;
+              if (isAdminUser()) openAdminModal();
+              else openAuthModal('admin');
+            }
+          });
+        }
+
+        const ibBtn = document.getElementById('headerInboxBtn');
+        if (ibBtn) ibBtn.addEventListener('click', () => openInboxModal());
+        const pdfInp = document.getElementById('bulkPdfUploadInput');
+        if (pdfInp) pdfInp.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (f) handleBulkPdfUpload(f);
+        });
+        document.querySelectorAll('[data-export-pdf]').forEach(btn => {
+          btn.addEventListener('click', () => exportReadingListPdf(btn.dataset.exportPdf));
+        });
+      });
+    })();
+  </script>
+</body></html>`);
         w.document.close();
       }
 
